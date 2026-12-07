@@ -1,187 +1,1903 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="h-full bg-slate-50 text-slate-800 transition-colors duration-300">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>BRSNR Hub Dashboard</title>
-<script src="https://cdn.tailwindcss.com"></script>
-<script>tailwind.config = { darkMode: 'media' }</script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BRSNR Logistics Dashboard</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = { darkMode: 'class' }
+  </script>
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <!-- PapaParse for CSV Parsing -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+
+  <!-- Chart.js & DataLabels Plugin -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
+
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+    body { font-family: 'Inter', sans-serif; }
+
+    /* Custom Scrollbars */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #f1f5f9; }
+    .dark ::-webkit-scrollbar-track { background: #0f172a; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+    .dark ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    .dark ::-webkit-scrollbar-thumb:hover { background: #475569; }
+
+    /* Hanging Bulb Wire */
+    .hanging-bulb-cord {
+      position: absolute;
+      top: -70px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 2px;
+      height: 70px;
+      background-color: #cbd5e1;
+      transition: background-color 0.3s;
+    }
+    .dark .hanging-bulb-cord {
+      background-color: #f59e0b;
+    }
+
+    /* Excel-style GM view tables */
+    .xl-table { border-collapse: collapse; font-family: Arial, Helvetica, sans-serif; font-size: 13px; color: #000; white-space: nowrap; }
+    .xl-table th, .xl-table td { border: 1px solid #000; padding: 2px 10px; text-align: center; font-weight: 700; color: #000; }
+    .xl-table .xl-h { background: #bfe3f4; }
+    .xl-table td.xl-n { background: #fff; }
+    .xl-table td.xl-bad { background: #f4c7c3; }
+    .xl-table td.xl-good { background: #b7e1cd; }
+  </style>
 </head>
-<body class="bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 min-h-screen">
-<main class="max-w-7xl mx-auto p-4 space-y-4">
-  <div class="flex items-center justify-between">
-    <h1 class="text-lg font-bold">BRSNR – Hub Wise Count</h1>
-    <span id="status" class="text-xs text-slate-500">Loading…</span>
+<body class="bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 antialiased min-h-screen flex flex-col transition-colors duration-300">
+
+  <!-- TOP HEADER -->
+  <div class="sticky top-0 z-50 shadow-md">
+    <header class="bg-white dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 transition-colors duration-300">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+        <div class="flex items-center space-x-3">
+          <div class="bg-indigo-600 text-white p-2 rounded-lg shadow-sm hover:ring-2 hover:ring-indigo-400 transition-all">
+            <i data-lucide="truck" class="w-6 h-6"></i>
+          </div>
+          <div>
+            <h1 class="text-lg font-bold text-slate-900 dark:text-white leading-tight">BRSNR Dashboard</h1>
+            <p class="text-xs text-slate-500 dark:text-slate-400 font-medium">Automated Multi-Source Aggregator</p>
+          </div>
+        </div>
+
+        <!-- RIGHT HEADER ACTION BAR -->
+        <div class="flex items-center space-x-3 sm:space-x-5">
+          <!-- HANGING THEME BULB TOGGLE BUTTON -->
+          <div class="relative flex items-center pt-10 z-40" id="bulb-container">
+            <button onclick="toggleTheme()" id="theme-toggle-btn" title="Toggle Light/Dark Theme" class="relative group p-2 rounded-full border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 hover:scale-110 active:scale-95 transition-all duration-300 shadow-md hover:ring-2 hover:ring-amber-400">
+              <span class="hanging-bulb-cord"></span>
+              <i id="theme-bulb-icon" data-lucide="lightbulb" class="w-5 h-5 text-slate-400 dark:text-amber-400 fill-transparent dark:fill-amber-400 transition-all duration-300 group-hover:rotate-12"></i>
+            </button>
+          </div>
+
+          <!-- DEVELOPER CREDIT BADGE -->
+          <div class="group relative px-3.5 py-1.5 rounded-full border border-indigo-200 dark:border-indigo-500/30 bg-gradient-to-r from-indigo-50 via-slate-50 to-purple-50 dark:from-slate-800 dark:via-indigo-950/40 dark:to-slate-800 text-xs font-semibold text-indigo-700 dark:text-indigo-300 shadow-sm hover:shadow-md hover:border-indigo-400 dark:hover:border-indigo-400 hover:ring-2 hover:ring-indigo-400/50 transition-all duration-300 cursor-default flex items-center space-x-2">
+            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+            <div class="text-left leading-tight">
+              <span>Developed by </span>
+              <div class="inline-flex flex-col align-top">
+                <span class="font-bold text-slate-900 dark:text-white group-hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors">
+                  Vidya Shankar G P <span class="text-xs transform group-hover:scale-125 inline-block transition-transform duration-200">💻</span>
+                </span>
+                <span class="text-[10px] text-indigo-500 dark:text-indigo-400 font-normal leading-tight">- FM Central</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </header>
   </div>
 
-  <section class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-3 flex flex-wrap items-end gap-3 text-xs">
-    <div class="flex gap-1" id="presets">
-      <button data-p="3" class="px-2.5 py-1 rounded bg-slate-100 dark:bg-slate-700">Last 3 Days</button>
-      <button data-p="7" class="px-2.5 py-1 rounded bg-indigo-600 text-white">Last 7 Days</button>
-      <button data-p="30" class="px-2.5 py-1 rounded bg-slate-100 dark:bg-slate-700">Last 30 Days</button>
-      <button data-p="0" class="px-2.5 py-1 rounded bg-slate-100 dark:bg-slate-700">All Time</button>
+  <!-- MAIN CONTAINER -->
+  <main id="view-past-analytics" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- STATUS BANNER -->
+    <div id="status-banner" class="hidden bg-amber-50 dark:bg-amber-950 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-200 px-4 py-3 rounded-lg text-sm flex items-center justify-between shadow-sm">
+      <div class="flex items-center space-x-2">
+        <i data-lucide="alert-circle" class="w-5 h-5 text-amber-600 flex-shrink-0"></i>
+        <span id="status-banner-text">Loading dataset...</span>
+      </div>
+      <button onclick="document.getElementById('status-banner').classList.add('hidden')" class="text-amber-600 dark:text-amber-400">
+        <i data-lucide="x" class="w-4 h-4"></i>
+      </button>
     </div>
-    <label>Start <input type="date" id="df" class="block border rounded px-2 py-1 dark:bg-slate-900 dark:border-slate-600"></label>
-    <label>End <input type="date" id="dt" class="block border rounded px-2 py-1 dark:bg-slate-900 dark:border-slate-600"></label>
-    <label>Zone <select id="zone" class="block border rounded px-2 py-1 dark:bg-slate-900 dark:border-slate-600"><option value="">All</option></select></label>
-    <label>LOB <select id="lob" class="block border rounded px-2 py-1 dark:bg-slate-900 dark:border-slate-600">
-      <option value="">ALL</option><option>ekart</option><option>trueflex</option><option>apm</option></select></label>
-    <label>Hub <input id="q" placeholder="Search hub…" class="block border rounded px-2 py-1 dark:bg-slate-900 dark:border-slate-600"></label>
-    <button id="exp" class="ml-auto px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg">Export CSV</button>
-  </section>
 
-  <section class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-3">
-    <div class="overflow-auto max-h-[70vh]">
-      <table class="w-full text-xs border-collapse">
-        <thead id="thead" class="sticky top-0 bg-slate-100 dark:bg-slate-900"></thead>
-        <tbody id="tbody" class="divide-y divide-slate-100 dark:divide-slate-700"></tbody>
-      </table>
-    </div>
-  </section>
-</main>
+    <!-- GLOBAL FILTER TOOLBAR -->
+    <section class="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-4 shadow-sm">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-700 pb-3">
+        <div class="flex items-center space-x-2 text-slate-800 dark:text-slate-200 font-semibold text-sm">
+          <i data-lucide="filter" class="w-4 h-4 text-indigo-600 dark:text-indigo-400"></i>
+          <span>Dynamic Filters & Range Selection</span>
+        </div>
 
-<script>
-const ALLOWED = new Set(['dispatched_to_mh', 'received_at_mh']);
-const C = {
-  DATE: ['Date', 'date', 'ShipmentDate', 'shipment_date'],
-  HUB: ['Hub Name', 'HubName', 'hub_name', 'PH Name', 'PH_Name', 'ph_name', 'PHName', 'DeliveryHub', 'pickup_hub'],
-  STATUS: ['Status', 'Shipment Status', 'status', 'shipment_status'],
-  MH: ['MH Name', 'MH', 'mh_name', 'MHName', 'MotherHub', 'mother_hub'],
-  ZONE: ['Zone', 'zone', 'region'],
-  LOB: ['Line_of_Business', 'LIB', 'LOB', 'lob', 'line_of_business']
-};
-const norm = s => String(s).toLowerCase().replace(/[\s_-]+/g, '');
-const bad = v => v == null || ['', '#N/A', 'N/A', 'NA', '#VALUE!', 'NULL', 'UNDEFINED'].includes(String(v).trim().toUpperCase());
+        <!-- PRESET DATE BUTTONS -->
+        <div class="flex items-center flex-wrap gap-2 text-xs">
+          <button onclick="setPresetDate('all')" id="preset-all" class="preset-btn px-2.5 py-1 bg-indigo-600 text-white font-semibold rounded transition duration-200 shadow-sm border border-transparent hover:ring-2 hover:ring-indigo-400">All Time</button>
+          <button onclick="setPresetDate('3days')" id="preset-3days" class="preset-btn px-2.5 py-1 bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 rounded font-medium transition duration-200 shadow-sm border border-transparent hover:bg-indigo-600 hover:text-white hover:ring-2 hover:ring-indigo-400">Last 3 Days</button>
+          <button onclick="setPresetDate('7days')" id="preset-7days" class="preset-btn px-2.5 py-1 bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 rounded font-medium transition duration-200 shadow-sm border border-transparent hover:bg-indigo-600 hover:text-white hover:ring-2 hover:ring-indigo-400">Last 7 Days</button>
+          <button onclick="setPresetDate('30days')" id="preset-30days" class="preset-btn px-2.5 py-1 bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 rounded font-medium transition duration-200 shadow-sm border border-transparent hover:bg-indigo-600 hover:text-white hover:ring-2 hover:ring-indigo-400">Last 30 Days</button>
+          <button onclick="resetAllFilters()" class="px-2.5 py-1 bg-rose-50 text-rose-600 hover:bg-rose-600 hover:text-white dark:bg-rose-950 dark:text-rose-300 dark:hover:bg-rose-600 dark:hover:text-white rounded font-medium transition duration-200 flex items-center space-x-1 shadow-sm border border-rose-200 dark:border-rose-800 hover:ring-2 hover:ring-rose-400">
+            <i data-lucide="rotate-ccw" class="w-3 h-3"></i>
+            <span>Reset All</span>
+          </button>
+        </div>
+      </div>
 
-// Resolve the real column key once per file (not per row)
-function pickKey(row, cands) {
-  for (const c of cands) if (c in row) return c;
-  const nc = cands.map(norm);
-  return Object.keys(row).find(k => nc.includes(norm(k))) || null;
-}
+      <!-- ACTIVE SELECTED FILTER BADGES DISPLAY AREA -->
+      <div id="active-filter-badges" class="flex flex-wrap gap-1.5 pt-3 border-b border-slate-100 dark:border-slate-700/60 pb-2 text-xs empty:hidden"></div>
 
-const dateCache = new Map();
-function toISO(str) {
-  if (!str) return null;
-  let v = dateCache.get(str);
-  if (v !== undefined) return v;
-  const p = String(str).trim().split(/[-/]/);
-  let d = null;
-  if (p.length === 3) {
-    if (p[0].length === 4) d = [+p[0], +p[1], +p[2]];
-    else if (p[2].length === 4) d = [+p[2], +p[1], +p[0]];
-  }
-  v = d ? `${d[0]}-${String(d[1]).padStart(2, '0')}-${String(d[2]).padStart(2, '0')}` : null;
-  dateCache.set(str, v);
-  return v;
-}
+      <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 text-xs pt-3">
 
-let rows = [];   // aggregated: {iso, hub, zone, lob, n}
-let view = [];   // last rendered pivot (for export)
-let viewDates = [];
+        <!-- KEYWORD SEARCH -->
+        <div class="col-span-1 sm:col-span-2 lg:col-span-1">
+          <label class="block font-medium text-slate-600 dark:text-slate-400 mb-1">Search Keyword</label>
+          <div class="relative">
+            <input type="text" id="filter-search" oninput="debouncedApplyFilters()" placeholder="Shipment, Bag ID, Partner, Hub..." class="w-full pl-8 pr-3 py-1.5 border border-slate-300 dark:border-slate-600 rounded-lg focus:ring-2 focus:ring-indigo-500 text-slate-800 dark:text-slate-100 dark:bg-slate-900 transition hover:border-indigo-400">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-2.5 top-2"></i>
+          </div>
+        </div>
 
-async function load() {
-  const files = (await (await fetch('data/master-manifest.json', { cache: 'no-cache' })).json()).sort().reverse();
-  const agg = new Map();
-  let raw = 0;
-  // One file at a time -> low peak memory; each file is reduced to counts then discarded
-  for (const f of files) {
-    const recs = (await (await fetch('data/' + f, { cache: 'no-cache' })).json()).records || [];
-    if (!recs.length) continue;
-    const k = {};
-    for (const n in C) k[n] = pickKey(recs[0], C[n]);
-    for (let i = 0; i < recs.length; i++) {
-      const r = recs[i];
-      const st = String(r[k.STATUS] ?? '').trim().toLowerCase().replace(/[\s-]+/g, '_');
-      if (!ALLOWED.has(st)) continue;
-      if (String(r[k.MH] ?? '').toUpperCase().includes('GMH')) continue;
-      const iso = toISO(r[k.DATE]);
-      if (!iso) continue;
-      const hub = bad(r[k.HUB]) ? 'Unassigned Hub' : String(r[k.HUB]).trim();
-      const zone = bad(r[k.ZONE]) ? 'Unassigned Zone' : String(r[k.ZONE]).trim();
-      const lob = bad(r[k.LOB]) ? 'all' : String(r[k.LOB]).trim().toLowerCase();
-      const key = iso + '\t' + hub + '\t' + zone + '\t' + lob;
-      const e = agg.get(key);
-      if (e) e.n++; else agg.set(key, { iso, hub, zone, lob, n: 1 });
-      raw++;
+        <div>
+          <label class="block font-medium text-slate-600 dark:text-slate-400 mb-1">Start Date</label>
+          <input type="date" id="filter-date-from" onchange="applyFilters()" class="w-full px-2.5 py-1.5 border border-slate-300 dark:border-slate-600 rounded-lg focus:ring-2 focus:ring-indigo-500 text-slate-800 dark:text-slate-100 dark:bg-slate-900 transition hover:border-indigo-400">
+        </div>
+
+        <div>
+          <label class="block font-medium text-slate-600 dark:text-slate-400 mb-1">End Date</label>
+          <input type="date" id="filter-date-to" onchange="applyFilters()" class="w-full px-2.5 py-1.5 border border-slate-300 dark:border-slate-600 rounded-lg focus:ring-2 focus:ring-indigo-500 text-slate-800 dark:text-slate-100 dark:bg-slate-900 transition hover:border-indigo-400">
+        </div>
+
+        <!-- DIRECT SEARCH MULTI-SELECT FILTERS -->
+        <div class="relative multi-select-container bg-slate-50 dark:bg-slate-900/50 p-2 rounded-lg border border-slate-200 dark:border-slate-700" id="ms-container-filter-week">
+          <div class="flex items-center justify-between mb-1 cursor-pointer" onclick="toggleMultiSelect('filter-week')">
+            <label class="font-medium text-slate-700 dark:text-slate-300 cursor-pointer">Filter by Week</label>
+            <span id="label-filter-week" class="text-[10px] font-bold text-indigo-600 dark:text-indigo-400 truncate max-w-[120px]">All Weeks</span>
+          </div>
+          <div class="relative">
+            <input type="text" onfocus="openMultiSelect('filter-week')" oninput="filterDropdownOptions('filter-week', this.value)" placeholder="Search weeks..." class="w-full pl-7 pr-2 py-1 border border-slate-300 dark:border-slate-600 rounded-md text-xs dark:bg-slate-900 dark:text-slate-200 focus:ring-2 focus:ring-indigo-500">
+            <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-2 top-1.5"></i>
+          </div>
+          <div id="dropdown-filter-week" class="hidden absolute left-0 right-0 top-full mt-1 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg shadow-xl z-50 p-2 space-y-1">
+            <div id="options-filter-week" class="max-h-48 overflow-y-auto space-y-1"></div>
+            <button onclick="closeAllMultiSelects()" class="w-full mt-1 py-1 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-[11px] rounded transition">Done</button>
+          </div>
+        </div>
+
+        <div class="relative multi-select-container bg-slate-50 dark:bg-slate-900/50 p-2 rounded-lg border border-slate-200 dark:border-slate-700" id="ms-container-filter-month">
+          <div class="flex items-center justify-between mb-1 cursor-pointer" onclick="toggleMultiSelect('filter-month')">
+            <label class="font-medium text-slate-700 dark:text-slate-300 cursor-pointer">Filter by Month</label>
+            <span id="label-filter-month" class="text-[10px] font-bold text-indigo-600 dark:text-indigo-400 truncate max-w-[120px]">All Months</span>
+          </div>
+          <div class="relative">
+            <input type="text" onfocus="openMultiSelect('filter-month')" oninput="filterDropdownOptions('filter-month', this.value)" placeholder="Search months..." class="w-full pl-7 pr-2 py-1 border border-slate-300 dark:border-slate-600 rounded-md text-xs dark:bg-slate-900 dark:text-slate-200 focus:ring-2 focus:ring-indigo-500">
+            <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-2 top-1.5"></i>
+          </div>
+          <div id="dropdown-filter-month" class="hidden absolute left-0 right-0 top-full mt-1 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg shadow-xl z-50 p-2 space-y-1">
+            <div id="options-filter-month" class="max-h-48 overflow-y-auto space-y-1"></div>
+            <button onclick="closeAllMultiSelects()" class="w-full mt-1 py-1 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-[11px] rounded transition">Done</button>
+          </div>
+        </div>
+
+        <div class="relative multi-select-container bg-slate-50 dark:bg-slate-900/50 p-2 rounded-lg border border-slate-200 dark:border-slate-700" id="ms-container-filter-gm">
+          <div class="flex items-center justify-between mb-1 cursor-pointer" onclick="toggleMultiSelect('filter-gm')">
+            <label class="font-medium text-slate-700 dark:text-slate-300 cursor-pointer">General Manager (GM)</label>
+            <span id="label-filter-gm" class="text-[10px] font-bold text-indigo-600 dark:text-indigo-400 truncate max-w-[120px]">All GMs</span>
+          </div>
+          <div class="relative">
+            <input type="text" onfocus="openMultiSelect('filter-gm')" oninput="filterDropdownOptions('filter-gm', this.value)" placeholder="Search GMs..." class="w-full pl-7 pr-2 py-1 border border-slate-300 dark:border-slate-600 rounded-md text-xs dark:bg-slate-900 dark:text-slate-200 focus:ring-2 focus:ring-indigo-500">
+            <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-2 top-1.5"></i>
+          </div>
+          <div id="dropdown-filter-gm" class="hidden absolute left-0 right-0 top-full mt-1 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg shadow-xl z-50 p-2 space-y-1">
+            <div id="options-filter-gm" class="max-h-48 overflow-y-auto space-y-1"></div>
+            <button onclick="closeAllMultiSelects()" class="w-full mt-1 py-1 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-[11px] rounded transition">Done</button>
+          </div>
+        </div>
+
+        <div class="relative multi-select-container bg-slate-50 dark:bg-slate-900/50 p-2 rounded-lg border border-slate-200 dark:border-slate-700" id="ms-container-filter-seller">
+          <div class="flex items-center justify-between mb-1 cursor-pointer" onclick="toggleMultiSelect('filter-seller')">
+            <label class="font-medium text-slate-700 dark:text-slate-300 cursor-pointer">Seller Name</label>
+            <span id="label-filter-seller" class="text-[10px] font-bold text-indigo-600 dark:text-indigo-400 truncate max-w-[120px]">All Sellers</span>
+          </div>
+          <div class="relative">
+            <input type="text" onfocus="openMultiSelect('filter-seller')" oninput="filterDropdownOptions('filter-seller', this.value)" placeholder="Search sellers..." class="w-full pl-7 pr-2 py-1 border border-slate-300 dark:border-slate-600 rounded-md text-xs dark:bg-slate-900 dark:text-slate-200 focus:ring-2 focus:ring-indigo-500">
+            <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-2 top-1.5"></i>
+          </div>
+          <div id="dropdown-filter-seller" class="hidden absolute left-0 right-0 top-full mt-1 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg shadow-xl z-50 p-2 space-y-1">
+            <div id="options-filter-seller" class="max-h-48 overflow-y-auto space-y-1"></div>
+            <button onclick="closeAllMultiSelects()" class="w-full mt-1 py-1 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-[11px] rounded transition">Done</button>
+          </div>
+        </div>
+
+        <div class="relative multi-select-container bg-slate-50 dark:bg-slate-900/50 p-2 rounded-lg border border-slate-200 dark:border-slate-700" id="ms-container-filter-mh">
+          <div class="flex items-center justify-between mb-1 cursor-pointer" onclick="toggleMultiSelect('filter-mh')">
+            <label class="font-medium text-slate-700 dark:text-slate-300 cursor-pointer">MH / MH Name</label>
+            <span id="label-filter-mh" class="text-[10px] font-bold text-indigo-600 dark:text-indigo-400 truncate max-w-[120px]">All MH / MH Names</span>
+          </div>
+          <div class="relative">
+            <input type="text" onfocus="openMultiSelect('filter-mh')" oninput="filterDropdownOptions('filter-mh', this.value)" placeholder="Search MH..." class="w-full pl-7 pr-2 py-1 border border-slate-300 dark:border-slate-600 rounded-md text-xs dark:bg-slate-900 dark:text-slate-200 focus:ring-2 focus:ring-indigo-500">
+            <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-2 top-1.5"></i>
+          </div>
+          <div id="dropdown-filter-mh" class="hidden absolute left-0 right-0 top-full mt-1 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg shadow-xl z-50 p-2 space-y-1">
+            <div id="options-filter-mh" class="max-h-48 overflow-y-auto space-y-1"></div>
+            <button onclick="closeAllMultiSelects()" class="w-full mt-1 py-1 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-[11px] rounded transition">Done</button>
+          </div>
+        </div>
+
+        <!-- HUB NAME FILTER (FIXED KEY) -->
+        <div class="relative multi-select-container bg-slate-50 dark:bg-slate-900/50 p-2 rounded-lg border border-slate-200 dark:border-slate-700" id="ms-container-filter-hub">
+          <div class="flex items-center justify-between mb-1 cursor-pointer" onclick="toggleMultiSelect('filter-hub')">
+            <label class="font-medium text-slate-700 dark:text-slate-300 cursor-pointer">Hub Name</label>
+            <span id="label-filter-hub" class="text-[10px] font-bold text-indigo-600 dark:text-indigo-400 truncate max-w-[120px]">All Hubs</span>
+          </div>
+          <div class="relative">
+            <input type="text" onfocus="openMultiSelect('filter-hub')" oninput="filterDropdownOptions('filter-hub', this.value)" placeholder="Search Hubs..." class="w-full pl-7 pr-2 py-1 border border-slate-300 dark:border-slate-600 rounded-md text-xs dark:bg-slate-900 dark:text-slate-200 focus:ring-2 focus:ring-indigo-500">
+            <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-2 top-1.5"></i>
+          </div>
+          <div id="dropdown-filter-hub" class="hidden absolute left-0 right-0 top-full mt-1 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg shadow-xl z-50 p-2 space-y-1">
+            <div id="options-filter-hub" class="max-h-48 overflow-y-auto space-y-1"></div>
+            <button onclick="closeAllMultiSelects()" class="w-full mt-1 py-1 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-[11px] rounded transition">Done</button>
+          </div>
+        </div>
+
+        <div class="relative multi-select-container bg-slate-50 dark:bg-slate-900/50 p-2 rounded-lg border border-slate-200 dark:border-slate-700" id="ms-container-filter-wm">
+          <div class="flex items-center justify-between mb-1 cursor-pointer" onclick="toggleMultiSelect('filter-wm')">
+            <label class="font-medium text-slate-700 dark:text-slate-300 cursor-pointer">WM Name / FE Name</label>
+            <span id="label-filter-wm" class="text-[10px] font-bold text-indigo-600 dark:text-indigo-400 truncate max-w-[120px]">All WMs / FEs</span>
+          </div>
+          <div class="relative">
+            <input type="text" onfocus="openMultiSelect('filter-wm')" oninput="filterDropdownOptions('filter-wm', this.value)" placeholder="Search WMs / FEs..." class="w-full pl-7 pr-2 py-1 border border-slate-300 dark:border-slate-600 rounded-md text-xs dark:bg-slate-900 dark:text-slate-200 focus:ring-2 focus:ring-indigo-500">
+            <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-2 top-1.5"></i>
+          </div>
+          <div id="dropdown-filter-wm" class="hidden absolute left-0 right-0 top-full mt-1 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg shadow-xl z-50 p-2 space-y-1">
+            <div id="options-filter-wm" class="max-h-48 overflow-y-auto space-y-1"></div>
+            <button onclick="closeAllMultiSelects()" class="w-full mt-1 py-1 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-[11px] rounded transition">Done</button>
+          </div>
+        </div>
+
+        <!-- BAG ID FILTER -->
+        <div class="relative multi-select-container bg-slate-50 dark:bg-slate-900/50 p-2 rounded-lg border border-slate-200 dark:border-slate-700" id="ms-container-filter-bagid">
+          <div class="flex items-center justify-between mb-1 cursor-pointer" onclick="toggleMultiSelect('filter-bagid')">
+            <label class="font-medium text-slate-700 dark:text-slate-300 cursor-pointer">Bag ID</label>
+            <span id="label-filter-bagid" class="text-[10px] font-bold text-indigo-600 dark:text-indigo-400 truncate max-w-[120px]">All Bag IDs</span>
+          </div>
+          <div class="relative">
+            <input type="text" onfocus="openMultiSelect('filter-bagid')" oninput="filterDropdownOptions('filter-bagid', this.value)" placeholder="Search Bag IDs..." class="w-full pl-7 pr-2 py-1 border border-slate-300 dark:border-slate-600 rounded-md text-xs dark:bg-slate-900 dark:text-slate-200 focus:ring-2 focus:ring-indigo-500">
+            <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-2 top-1.5"></i>
+          </div>
+          <div id="dropdown-filter-bagid" class="hidden absolute left-0 right-0 top-full mt-1 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg shadow-xl z-50 p-2 space-y-1">
+            <div id="options-filter-bagid" class="max-h-48 overflow-y-auto space-y-1"></div>
+            <button onclick="closeAllMultiSelects()" class="w-full mt-1 py-1 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-[11px] rounded transition">Done</button>
+          </div>
+        </div>
+
+        <!-- ZONE MULTI-SELECT FILTER -->
+        <div class="relative multi-select-container bg-slate-50 dark:bg-slate-900/50 p-2 rounded-lg border border-slate-200 dark:border-slate-700" id="ms-container-filter-zone">
+          <div class="flex items-center justify-between mb-1 cursor-pointer" onclick="toggleMultiSelect('filter-zone')">
+            <label class="font-medium text-slate-700 dark:text-slate-300 cursor-pointer">Zone</label>
+            <span id="label-filter-zone" class="text-[10px] font-bold text-indigo-600 dark:text-indigo-400 truncate max-w-[120px]">All Zones</span>
+          </div>
+          <div class="relative">
+            <input type="text" onfocus="openMultiSelect('filter-zone')" oninput="filterDropdownOptions('filter-zone', this.value)" placeholder="Search zones..." class="w-full pl-7 pr-2 py-1 border border-slate-300 dark:border-slate-600 rounded-md text-xs dark:bg-slate-900 dark:text-slate-200 focus:ring-2 focus:ring-indigo-500">
+            <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-2 top-1.5"></i>
+          </div>
+          <div id="dropdown-filter-zone" class="hidden absolute left-0 right-0 top-full mt-1 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg shadow-xl z-50 p-2 space-y-1">
+            <div id="options-filter-zone" class="max-h-48 overflow-y-auto space-y-1"></div>
+            <button onclick="closeAllMultiSelects()" class="w-full mt-1 py-1 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-[11px] rounded transition">Done</button>
+          </div>
+        </div>
+
+        <!-- RM / AM MULTI-SELECT FILTERS -->
+        <div class="relative multi-select-container bg-slate-50 dark:bg-slate-900/50 p-2 rounded-lg border border-slate-200 dark:border-slate-700" id="ms-container-filter-rm">
+          <div class="flex items-center justify-between mb-1 cursor-pointer" onclick="toggleMultiSelect('filter-rm')">
+            <label class="font-medium text-slate-700 dark:text-slate-300 cursor-pointer">RM (Regional Manager)</label>
+            <span id="label-filter-rm" class="text-[10px] font-bold text-indigo-600 dark:text-indigo-400 truncate max-w-[120px]">All RMs</span>
+          </div>
+          <div class="relative">
+            <input type="text" onfocus="openMultiSelect('filter-rm')" oninput="filterDropdownOptions('filter-rm', this.value)" placeholder="Search RMs..." class="w-full pl-7 pr-2 py-1 border border-slate-300 dark:border-slate-600 rounded-md text-xs dark:bg-slate-900 dark:text-slate-200 focus:ring-2 focus:ring-indigo-500">
+            <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1.5"></i>
+          </div>
+          <div id="dropdown-filter-rm" class="hidden absolute left-0 right-0 top-full mt-1 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg shadow-xl z-50 p-2 space-y-1">
+            <div id="options-filter-rm" class="max-h-48 overflow-y-auto space-y-1"></div>
+            <button onclick="closeAllMultiSelects()" class="w-full mt-1 py-1 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-[11px] rounded transition">Done</button>
+          </div>
+        </div>
+
+        <div class="relative multi-select-container bg-slate-50 dark:bg-slate-900/50 p-2 rounded-lg border border-slate-200 dark:border-slate-700" id="ms-container-filter-am">
+          <div class="flex items-center justify-between mb-1 cursor-pointer" onclick="toggleMultiSelect('filter-am')">
+            <label class="font-medium text-slate-700 dark:text-slate-300 cursor-pointer">AM (Area Manager)</label>
+            <span id="label-filter-am" class="text-[10px] font-bold text-indigo-600 dark:text-indigo-400 truncate max-w-[120px]">All AMs</span>
+          </div>
+          <div class="relative">
+            <input type="text" onfocus="openMultiSelect('filter-am')" oninput="filterDropdownOptions('filter-am', this.value)" placeholder="Search AMs..." class="w-full pl-7 pr-2 py-1 border border-slate-300 dark:border-slate-600 rounded-md text-xs dark:bg-slate-900 dark:text-slate-200 focus:ring-2 focus:ring-indigo-500">
+            <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-2 top-1.5"></i>
+          </div>
+          <div id="dropdown-filter-am" class="hidden absolute left-0 right-0 top-full mt-1 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg shadow-xl z-50 p-2 space-y-1">
+            <div id="options-filter-am" class="max-h-48 overflow-y-auto space-y-1"></div>
+            <button onclick="closeAllMultiSelects()" class="w-full mt-1 py-1 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-[11px] rounded transition">Done</button>
+          </div>
+        </div>
+
+        <!-- SEGMENTED TOGGLE SWITCH FOR LOB -->
+        <div class="col-span-1 sm:col-span-2 lg:col-span-1 flex flex-col justify-end">
+          <label class="block font-medium text-slate-600 dark:text-slate-400 mb-1">Line of Business (LOB)</label>
+          <div class="inline-flex p-1 bg-slate-100 dark:bg-slate-900 rounded-lg border border-slate-300 dark:border-slate-700 w-full justify-between gap-1 text-[11px] font-medium h-8 items-center">
+            <button type="button" onclick="setLobToggle('ALL')" id="lob-btn-ALL" class="lob-toggle-btn flex-1 py-1 px-1 rounded-md transition text-center bg-indigo-600 text-white font-semibold shadow-sm hover:ring-2 hover:ring-indigo-400">ALL</button>
+            <button type="button" onclick="setLobToggle('Ekart')" id="lob-btn-Ekart" class="lob-toggle-btn flex-1 py-1 px-1 rounded-md transition text-center text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 hover:ring-2 hover:ring-indigo-400/30">Ekart</button>
+            <button type="button" onclick="setLobToggle('Trueflex')" id="lob-btn-Trueflex" class="lob-toggle-btn flex-1 py-1 px-1 rounded-md transition text-center text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 hover:ring-2 hover:ring-indigo-400/30">Trueflex</button>
+            <button type="button" onclick="setLobToggle('APM')" id="lob-btn-APM" class="lob-toggle-btn flex-1 py-1 px-1 rounded-md transition text-center text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 hover:ring-2 hover:ring-indigo-400/30">APM</button>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- KEY PERFORMANCE INDICATORS -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-5 shadow-sm hover:border-indigo-400 transition-all hover:shadow-md">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase">Avg BRSNR</span>
+          <div class="p-2 bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400 rounded-lg"><i data-lucide="calculator" class="w-5 h-5"></i></div>
+        </div>
+        <div class="mt-3">
+          <p id="kpi-avg-brsnr" class="text-2xl font-bold text-slate-900 dark:text-white">0</p>
+          <div class="flex items-center justify-between mt-1 text-xs text-slate-500 dark:text-slate-400">
+            <span id="kpi-avg-brsnr-sub">Avg count / day</span>
+            <span class="text-[10px] font-semibold text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/60 px-1.5 py-0.5 rounded border border-amber-200 dark:border-amber-800">&gt; 24 hrs aging</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-5 shadow-sm hover:border-indigo-400 transition-all hover:shadow-md">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase">Top Hub</span>
+          <div class="p-2 bg-emerald-50 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-400 rounded-lg"><i data-lucide="building" class="w-5 h-5"></i></div>
+        </div>
+        <div class="mt-3">
+          <p id="kpi-top-hub-name" class="text-lg font-bold text-slate-900 dark:text-white truncate" title="Top Hub">-</p>
+          <div class="flex items-center justify-between mt-1 text-xs">
+            <span id="kpi-top-hub-count" class="text-emerald-600 dark:text-emerald-400 font-medium">0 shipments</span>
+            <span class="text-[10px] font-semibold text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/60 px-1.5 py-0.5 rounded border border-amber-200 dark:border-amber-800">&gt; 24 hrs aging</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-5 shadow-sm hover:border-indigo-400 transition-all hover:shadow-md">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase">Top GM</span>
+          <div class="p-2 bg-purple-50 dark:bg-purple-950 text-purple-600 dark:text-purple-400 rounded-lg"><i data-lucide="user-check" class="w-5 h-5"></i></div>
+        </div>
+        <div class="mt-3">
+          <p id="kpi-top-gm-name" class="text-lg font-bold text-slate-900 dark:text-white truncate" title="Top GM">-</p>
+          <div class="flex items-center justify-between mt-1 text-xs">
+            <span id="kpi-top-gm-count" class="text-purple-600 dark:text-purple-400 font-medium">0 shipments</span>
+            <span class="text-[10px] font-semibold text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/60 px-1.5 py-0.5 rounded border border-amber-200 dark:border-amber-800">&gt; 24 hrs aging</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-5 shadow-sm hover:border-indigo-400 transition-all hover:shadow-md">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase">Active Zones</span>
+          <div class="p-2 bg-blue-50 dark:bg-blue-950 text-blue-600 dark:text-blue-400 rounded-lg"><i data-lucide="map-pin" class="w-5 h-5"></i></div>
+        </div>
+        <div class="mt-3">
+          <p id="kpi-active-zones" class="text-2xl font-bold text-slate-900 dark:text-white">4</p>
+          <div class="flex items-center justify-between mt-1 text-xs text-slate-500 dark:text-slate-400">
+            <span id="kpi-active-zones-sub">Active Regions</span>
+            <span class="text-[10px] font-semibold text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/60 px-1.5 py-0.5 rounded border border-amber-200 dark:border-amber-800">&gt; 24 hrs aging</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- NAVIGATION TABS -->
+    <section class="border-b border-slate-200 dark:border-slate-700">
+      <nav class="flex space-x-6 text-sm font-medium">
+        <button id="tab-btn-matrix" onclick="switchTab('matrix')" class="py-3 px-3 border-b-2 border-indigo-600 text-indigo-600 dark:text-indigo-400 font-semibold flex items-center space-x-2 transition hover:bg-indigo-50 dark:hover:bg-slate-800 rounded-t-lg">
+          <i data-lucide="calendar-clock" class="w-4 h-4"></i><span>Day-wise Aging</span>
+        </button>
+        <button id="tab-btn-overview" onclick="switchTab('overview')" class="py-3 px-3 border-b-2 border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 flex items-center space-x-2 transition hover:bg-slate-100 dark:hover:bg-slate-800 rounded-t-lg">
+          <i data-lucide="bar-chart-2" class="w-4 h-4"></i><span>Analytics Overview</span>
+        </button>
+        <button id="tab-btn-gmview" onclick="switchTab('gmview')" class="py-3 px-3 border-b-2 border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 flex items-center space-x-2 transition hover:bg-slate-100 dark:hover:bg-slate-800 rounded-t-lg">
+          <i data-lucide="percent" class="w-4 h-4"></i><span>GM View</span>
+        </button>
+        <button id="tab-btn-tables" onclick="switchTab('tables')" class="py-3 px-3 border-b-2 border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 flex items-center space-x-2 transition hover:bg-slate-100 dark:hover:bg-slate-800 rounded-t-lg">
+          <i data-lucide="layout-grid" class="w-4 h-4"></i><span>Performance Summary Tables</span>
+        </button>
+        <button id="tab-btn-table" onclick="switchTab('table')" class="py-3 px-3 border-b-2 border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 flex items-center space-x-2 transition hover:bg-slate-100 dark:hover:bg-slate-800 rounded-t-lg">
+          <i data-lucide="table" class="w-4 h-4"></i><span>Detailed Shipments Table</span>
+        </button>
+      </nav>
+    </section>
+
+    <!-- DAY-WISE AGING TAB -->
+    <section id="tab-matrix" class="space-y-6">
+      <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-5 shadow-sm space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-700 pb-3">
+          <div>
+            <h3 class="text-base font-bold text-slate-900 dark:text-white flex items-center space-x-2">
+              <i data-lucide="layers" class="w-5 h-5 text-indigo-600 dark:text-indigo-400"></i>
+              <span>Zone &gt; Hub Name &gt; WM / FE Day-wise Aging Matrix</span>
+            </h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Click on any <strong>Zone</strong> to expand Hubs, and click on a <strong>Hub Name</strong> to expand WMs / FEs.</p>
+          </div>
+          <button onclick="exportHierarchicalAgingCSV('matrix-table-ph-wm', 'BRSNR_Hierarchical_Aging')" class="px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium rounded-lg flex items-center space-x-1.5 transition shadow-sm hover:ring-2 hover:ring-indigo-400">
+            <i data-lucide="download" class="w-4 h-4"></i><span>Export Hierarchical Aging CSV</span>
+          </button>
+        </div>
+        <div class="overflow-x-auto overflow-y-auto max-h-[550px]">
+          <table id="matrix-table-ph-wm" class="w-full text-xs text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-100 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 font-semibold sticky top-0" id="matrix-thead-ph-wm"></tr>
+            </thead>
+            <tbody id="matrix-tbody-ph-wm" class="divide-y divide-slate-100 dark:divide-slate-700 text-slate-800 dark:text-slate-200"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- OVERVIEW CHARTS TAB -->
+    <section id="tab-overview" class="hidden space-y-6">
+      <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-5 shadow-sm">
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-sm font-bold text-slate-900 dark:text-white flex items-center space-x-2">
+            <i data-lucide="trending-up" class="w-4 h-4 text-indigo-600 dark:text-indigo-400"></i><span>Daily Volume Trend</span>
+          </h3>
+          <span class="text-xs text-slate-500 dark:text-slate-400">Centered Date Scale</span>
+        </div>
+        <div class="overflow-x-auto overflow-y-auto max-h-[420px]">
+          <div class="min-w-[800px] h-72 relative"><canvas id="chart-daily-trend"></canvas></div>
+        </div>
+      </div>
+
+      <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-5 shadow-sm">
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-sm font-bold text-slate-900 dark:text-white flex items-center space-x-2">
+            <i data-lucide="pie-chart" class="w-4 h-4 text-indigo-600 dark:text-indigo-400"></i><span>Zone Split</span>
+          </h3>
+          <span class="text-xs text-slate-500 dark:text-slate-400">Pie Visual (Descending)</span>
+        </div>
+        <div class="overflow-x-auto overflow-y-auto max-h-[420px]">
+          <div class="min-w-[800px] h-72 relative"><canvas id="chart-zone"></canvas></div>
+        </div>
+      </div>
+
+      <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-5 shadow-sm">
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-sm font-bold text-slate-900 dark:text-white flex items-center space-x-2">
+            <i data-lucide="user-check" class="w-4 h-4 text-indigo-600 dark:text-indigo-400"></i><span>GM Wise Volume Distribution</span>
+          </h3>
+          <span class="text-xs text-slate-500 dark:text-slate-400">Vertical Column Visual (Descending)</span>
+        </div>
+        <div class="overflow-x-auto overflow-y-auto max-h-[420px]">
+          <div class="min-w-[800px] h-72 relative"><canvas id="chart-gm-column"></canvas></div>
+        </div>
+      </div>
+
+      <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-5 shadow-sm">
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-sm font-bold text-slate-900 dark:text-white flex items-center space-x-2">
+            <i data-lucide="users" class="w-4 h-4 text-indigo-600 dark:text-indigo-400"></i><span>WM / FE Wise Volume Distribution</span>
+          </h3>
+          <span class="text-xs text-slate-500 dark:text-slate-400">Vertical Column Visual (Descending)</span>
+        </div>
+        <div class="overflow-x-auto overflow-y-auto max-h-[420px]">
+          <div class="min-w-[800px] h-72 relative"><canvas id="chart-wm-column"></canvas></div>
+        </div>
+      </div>
+
+      <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-5 shadow-sm">
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-sm font-bold text-slate-900 dark:text-white flex items-center space-x-2">
+            <i data-lucide="map-pin" class="w-4 h-4 text-indigo-600 dark:text-indigo-400"></i><span>Hub Name Wise Volume</span>
+          </h3>
+          <span class="text-xs text-slate-500 dark:text-slate-400">Hub Columns (Descending)</span>
+        </div>
+        <div class="overflow-x-auto overflow-y-auto max-h-[420px]">
+          <div class="min-w-[800px] h-72 relative"><canvas id="chart-ph-bar"></canvas></div>
+        </div>
+      </div>
+
+      <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-5 shadow-sm">
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-sm font-bold text-slate-900 dark:text-white flex items-center space-x-2">
+            <i data-lucide="building-2" class="w-4 h-4 text-indigo-600 dark:text-indigo-400"></i><span>Top Mother Hubs (MH)</span>
+          </h3>
+          <span class="text-xs text-slate-500 dark:text-slate-400">Horizontal Bars (Descending)</span>
+        </div>
+        <div class="overflow-x-auto overflow-y-auto max-h-[420px]">
+          <div class="min-w-[800px] h-72 relative"><canvas id="chart-top-mh"></canvas></div>
+        </div>
+      </div>
+
+      <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-5 shadow-sm">
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-sm font-bold text-slate-900 dark:text-white flex items-center space-x-2">
+            <i data-lucide="store" class="w-4 h-4 text-indigo-600 dark:text-indigo-400"></i><span>Seller Wise Volume Distribution</span>
+          </h3>
+          <span class="text-xs text-slate-500 dark:text-slate-400">Top Sellers Column Visual (Descending)</span>
+        </div>
+        <div class="overflow-x-auto overflow-y-auto max-h-[420px]">
+          <div class="min-w-[800px] h-72 relative"><canvas id="chart-seller-column"></canvas></div>
+        </div>
+      </div>
+
+      <!-- PARTNER WISE VOLUME VISUAL -->
+      <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-5 shadow-sm">
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-sm font-bold text-slate-900 dark:text-white flex items-center space-x-2">
+            <i data-lucide="briefcase" class="w-4 h-4 text-indigo-600 dark:text-indigo-400"></i><span>Partner Wise Volume Distribution</span>
+          </h3>
+          <span class="text-xs text-slate-500 dark:text-slate-400">Top Partners Column Visual (Descending)</span>
+        </div>
+        <div class="overflow-x-auto overflow-y-auto max-h-[420px]">
+          <div class="min-w-[800px] h-72 relative"><canvas id="chart-partner-column"></canvas></div>
+        </div>
+      </div>
+
+      <!-- BAG ID WISE VOLUME VISUAL -->
+      <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-5 shadow-sm">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h3 class="text-sm font-bold text-slate-900 dark:text-white flex items-center space-x-2">
+              <i data-lucide="package" class="w-4 h-4 text-indigo-600 dark:text-indigo-400"></i><span>Bag ID Wise Volume Distribution</span>
+            </h3>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Hover on any Bag ID bar to view corresponding WM Name and Hub Name</p>
+          </div>
+          <span class="text-xs text-slate-500 dark:text-slate-400">Top Bag IDs (Descending)</span>
+        </div>
+        <div class="overflow-x-auto overflow-y-auto max-h-[420px]">
+          <div class="min-w-[800px] h-72 relative"><canvas id="chart-bagid-column"></canvas></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- GM VIEW TAB -->
+    <section id="tab-gmview" class="hidden space-y-4">
+      <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-3 shadow-sm space-y-2">
+        <div class="border-b border-slate-100 dark:border-slate-700 pb-1.5">
+          <h3 class="text-xs font-bold text-slate-900 dark:text-white flex items-center space-x-1.5">
+            <i data-lucide="hash" class="w-4 h-4 text-indigo-600 dark:text-indigo-400"></i>
+            <span>Total Count of BRSNR wrt GM (Past 5 Days)</span>
+          </h3>
+          <p class="text-[10px] text-slate-500 dark:text-slate-400">Absolute total volume count categorized by General Manager, split into BRSNR per date.</p>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-[11px] text-center border-collapse">
+            <thead>
+              <tr class="bg-slate-100 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 font-semibold" id="gm-count-header-row">
+                <th class="py-1 px-2 text-left">GM</th>
+              </tr>
+            </thead>
+            <tbody id="gm-count-tbody" class="divide-y divide-slate-100 dark:divide-slate-700 text-slate-800 dark:text-slate-200"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-3 shadow-sm space-y-2">
+        <div class="border-b border-slate-100 dark:border-slate-700 pb-1.5">
+          <h3 class="text-xs font-bold text-slate-900 dark:text-white flex items-center space-x-1.5">
+            <i data-lucide="percent" class="w-4 h-4 text-indigo-600 dark:text-indigo-400"></i>
+            <span>GM View Table (Past 5 Days)</span>
+          </h3>
+          <p class="text-[10px] text-slate-500 dark:text-slate-400">Calculated as BRSNR count divided by total shipment values mapped by GM (previous day). Values &gt; 0.12% in red.</p>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-[11px] text-center border-collapse">
+            <thead>
+              <tr class="bg-slate-100 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 font-semibold" id="gm-pct-header-row">
+                <th class="py-1 px-2 text-left">GM</th>
+              </tr>
+            </thead>
+            <tbody id="gm-pct-tbody" class="divide-y divide-slate-100 dark:divide-slate-700 text-slate-800 dark:text-slate-200"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- PERFORMANCE SUMMARY TABLES TAB -->
+    <section id="tab-tables" class="hidden space-y-6">
+      <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-5 shadow-sm space-y-3">
+        <h3 class="text-sm font-bold text-slate-900 dark:text-white flex items-center space-x-2 border-b border-slate-100 dark:border-slate-700 pb-2">
+          <i data-lucide="globe" class="w-4 h-4 text-indigo-600 dark:text-indigo-400"></i><span>Zone Wise Breakdown</span>
+        </h3>
+        <div class="overflow-x-auto overflow-y-auto max-h-80">
+          <table class="w-full text-xs text-left">
+            <thead class="bg-slate-50 dark:bg-slate-900 text-slate-700 dark:text-slate-300 sticky top-0 font-semibold">
+              <tr><th class="p-2">Zone</th><th class="p-2 text-right">Volume</th><th class="p-2 text-right">% Share</th></tr>
+            </thead>
+            <tbody id="tbl-zone-body" class="divide-y divide-slate-100 dark:divide-slate-700 text-slate-800 dark:text-slate-200"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-5 shadow-sm space-y-3">
+        <h3 class="text-sm font-bold text-slate-900 dark:text-white flex items-center space-x-2 border-b border-slate-100 dark:border-slate-700 pb-2">
+          <i data-lucide="store" class="w-4 h-4 text-indigo-600 dark:text-indigo-400"></i><span>Seller Wise Breakdown</span>
+        </h3>
+        <div class="overflow-x-auto overflow-y-auto max-h-80">
+          <table class="w-full text-xs text-left">
+            <thead class="bg-slate-50 dark:bg-slate-900 text-slate-700 dark:text-slate-300 sticky top-0 font-semibold">
+              <tr><th class="p-2">Seller Name</th><th class="p-2 text-right">Volume</th><th class="p-2 text-right">% Share</th></tr>
+            </thead>
+            <tbody id="tbl-seller-body" class="divide-y divide-slate-100 dark:divide-slate-700 text-slate-800 dark:text-slate-200"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-5 shadow-sm space-y-3">
+        <h3 class="text-sm font-bold text-slate-900 dark:text-white flex items-center space-x-2 border-b border-slate-100 dark:border-slate-700 pb-2">
+          <i data-lucide="user-check" class="w-4 h-4 text-indigo-600 dark:text-indigo-400"></i><span>GM Wise Breakdown</span>
+        </h3>
+        <div class="overflow-x-auto overflow-y-auto max-h-80">
+          <table class="w-full text-xs text-left">
+            <thead class="bg-slate-50 dark:bg-slate-900 text-slate-700 dark:text-slate-300 sticky top-0 font-semibold">
+              <tr><th class="p-2">GM Name</th><th class="p-2 text-right">Volume</th><th class="p-2 text-right">% Share</th></tr>
+            </thead>
+            <tbody id="tbl-gm-body" class="divide-y divide-slate-100 dark:divide-slate-700 text-slate-800 dark:text-slate-200"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-5 shadow-sm space-y-3">
+        <h3 class="text-sm font-bold text-slate-900 dark:text-white flex items-center space-x-2 border-b border-slate-100 dark:border-slate-700 pb-2">
+          <i data-lucide="users" class="w-4 h-4 text-indigo-600 dark:text-indigo-400"></i><span>WM / FE Wise Breakdown</span>
+        </h3>
+        <div class="overflow-x-auto overflow-y-auto max-h-80">
+          <table class="w-full text-xs text-left">
+            <thead class="bg-slate-50 dark:bg-slate-900 text-slate-700 dark:text-slate-300 sticky top-0 font-semibold">
+              <tr><th class="p-2">WM / FE Name</th><th class="p-2 text-right">Volume</th><th class="p-2 text-right">% Share</th></tr>
+            </thead>
+            <tbody id="tbl-wm-body" class="divide-y divide-slate-100 dark:divide-slate-700 text-slate-800 dark:text-slate-200"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-5 shadow-sm space-y-3">
+        <h3 class="text-sm font-bold text-slate-900 dark:text-white flex items-center space-x-2 border-b border-slate-100 dark:border-slate-700 pb-2">
+          <i data-lucide="building" class="w-4 h-4 text-indigo-600 dark:text-indigo-400"></i><span>Hub Name Wise Breakdown</span>
+        </h3>
+        <div class="overflow-x-auto overflow-y-auto max-h-80">
+          <table class="w-full text-xs text-left">
+            <thead class="bg-slate-50 dark:bg-slate-900 text-slate-700 dark:text-slate-300 sticky top-0 font-semibold">
+              <tr><th class="p-2">Hub Name</th><th class="p-2 text-right">Volume</th><th class="p-2 text-right">% Share</th></tr>
+            </thead>
+            <tbody id="tbl-ph-body" class="divide-y divide-slate-100 dark:divide-slate-700 text-slate-800 dark:text-slate-200"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- SHIPMENTS TABLE TAB (WITH CASPER ID AND BAG ID) -->
+    <section id="tab-table" class="hidden bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-5 shadow-sm space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-700 pb-3">
+        <div>
+          <h3 class="text-base font-bold text-slate-900 dark:text-white">Shipment Records</h3>
+          <p id="table-record-count" class="text-xs text-slate-500 dark:text-slate-400">Showing 0 records</p>
+        </div>
+        <button onclick="exportFilteredCSV()" class="px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium rounded-lg flex items-center space-x-1.5 transition shadow-sm hover:ring-2 hover:ring-indigo-400">
+          <i data-lucide="download" class="w-4 h-4"></i><span>Export Filtered CSV</span>
+        </button>
+      </div>
+      <div class="overflow-x-auto overflow-y-auto border border-slate-200 dark:border-slate-700 rounded-lg max-h-[550px]">
+        <table class="w-full text-xs text-left text-slate-700 dark:text-slate-200 border-collapse">
+          <thead class="bg-slate-100 dark:bg-slate-900 text-slate-800 dark:text-slate-200 font-semibold sticky top-0 border-b border-slate-200 dark:border-slate-700">
+            <tr>
+              <th class="p-3">Date</th>
+              <th class="p-3">Shipment ID</th>
+              <th class="p-3">Casper ID</th>
+              <th class="p-3">Bag ID</th>
+              <th class="p-3">Status</th>
+              <th class="p-3">Zone</th>
+              <th class="p-3">Hub Name</th>
+              <th class="p-3">MH Name</th>
+              <th class="p-3 font-medium">GM</th>
+              <th class="p-3">WM / FE</th>
+              <th class="p-3 truncate max-w-[150px]">Seller Name</th>
+              <th class="p-3">Partner Name</th>
+              <th class="p-3">LOB</th>
+            </tr>
+          </thead>
+          <tbody id="shipments-tbody" class="divide-y divide-slate-100 dark:divide-slate-700"></tbody>
+        </table>
+      </div>
+      <div class="flex items-center justify-between pt-2 text-xs text-slate-600 dark:text-slate-400">
+        <div class="flex items-center space-x-2">
+          <span>Rows per page:</span>
+          <select id="table-page-size" onchange="changePageSize()" class="px-2 py-1 border border-slate-300 dark:border-slate-600 rounded dark:bg-slate-900 dark:text-slate-200 hover:border-indigo-400">
+            <option value="25">25</option>
+            <option value="50" selected>50</option>
+            <option value="100">100</option>
+          </select>
+        </div>
+        <div class="flex items-center space-x-2">
+          <button id="btn-prev-page" onclick="prevPage()" class="p-1.5 border border-slate-300 dark:border-slate-600 rounded hover:bg-slate-100 dark:hover:bg-slate-700 transition hover:border-indigo-400 disabled:opacity-40"><i data-lucide="chevron-left" class="w-4 h-4"></i></button>
+          <span id="page-indicator" class="font-medium">Page 1 of 1</span>
+          <button id="btn-next-page" onclick="nextPage()" class="p-1.5 border border-slate-300 dark:border-slate-600 rounded hover:bg-slate-100 dark:hover:bg-slate-700 transition hover:border-indigo-400 disabled:opacity-40"><i data-lucide="chevron-right" class="w-4 h-4"></i></button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    Chart.register(ChartDataLabels);
+
+    let masterData = [], globalGmShipments = {}, filteredData = [], chartInstances = {}, currentPage = 1, pageSize = 50;
+    let debounceTimer = null;
+    let selectedLobFilter = 'ALL';
+    let currentTab = 'matrix';
+
+    // Allowed statuses strictly restricted to dispatched_to_mh and received_at_mh
+    const ALLOWED_STATUSES = ['dispatched_to_mh', 'received_at_mh'];
+
+    function isStatusAllowed(rawStatus) {
+      if (!rawStatus) return false;
+      const clean = String(rawStatus).trim().toLowerCase().replace(/[\s-]+/g, '_');
+      return ALLOWED_STATUSES.includes(clean);
     }
-  }
-  rows = [...agg.values()];
-  const zones = [...new Set(rows.map(r => r.zone))].sort();
-  document.getElementById('zone').innerHTML = '<option value="">All</option>' + zones.map(z => `<option>${z}</option>`).join('');
-  document.getElementById('status').textContent = `${raw.toLocaleString()} shipments · ${files.length} file(s)`;
-  setPreset(7);
-}
 
-function setPreset(days) {
-  document.querySelectorAll('#presets button').forEach(b => {
-    const on = +b.dataset.p === days;
-    b.className = 'px-2.5 py-1 rounded ' + (on ? 'bg-indigo-600 text-white' : 'bg-slate-100 dark:bg-slate-700');
-  });
-  const df = document.getElementById('df'), dt = document.getElementById('dt');
-  if (!days || !rows.length) { df.value = dt.value = ''; }
-  else {
-    let max = rows[0].iso;
-    for (const r of rows) if (r.iso > max) max = r.iso;
-    const d = new Date(max + 'T00:00:00');
-    d.setDate(d.getDate() - (days - 1));
-    df.value = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    dt.value = max;
-  }
-  render();
-}
+    function isMhGmh(rawMh) {
+      if (!rawMh) return false;
+      return String(rawMh).toUpperCase().includes('GMH');
+    }
 
-const fmt = iso => iso.split('-').reverse().join('/');
+    // No GMs excluded
+    const EXCLUDED_GMS = [];
 
-function render() {
-  const df = document.getElementById('df').value, dt = document.getElementById('dt').value;
-  const zone = document.getElementById('zone').value, lob = document.getElementById('lob').value;
-  const q = document.getElementById('q').value.toLowerCase().trim();
-  const hubs = new Map(), dates = new Set();
-  for (const r of rows) {
-    if (df && r.iso < df) continue;
-    if (dt && r.iso > dt) continue;
-    if (zone && r.zone !== zone) continue;
-    if (lob && !(lob === 'apm' ? (r.lob === 'apm' || r.lob === 'lma') : r.lob === lob)) continue;
-    if (q && !r.hub.toLowerCase().includes(q)) continue;
-    let h = hubs.get(r.hub);
-    if (!h) hubs.set(r.hub, h = { total: 0, d: {} });
-    h.d[r.iso] = (h.d[r.iso] || 0) + r.n;
-    h.total += r.n;
-    dates.add(r.iso);
-  }
-  viewDates = [...dates].sort().reverse();
-  view = [...hubs.entries()].sort((a, b) => b[1].total - a[1].total);
-  const gt = {}; let gtt = 0;
-  let html = '';
-  for (const [hub, h] of view) {
-    html += `<tr><td class="p-2 font-medium">${hub}</td>` +
-      viewDates.map(d => { gt[d] = (gt[d] || 0) + (h.d[d] || 0); return `<td class="p-2 text-center">${h.d[d] || '-'}</td>`; }).join('') +
-      `<td class="p-2 text-right font-bold">${h.total.toLocaleString()}</td></tr>`;
-    gtt += h.total;
-  }
-  html += `<tr class="font-bold bg-slate-100 dark:bg-slate-900"><td class="p-2">Grand Total</td>` +
-    viewDates.map(d => `<td class="p-2 text-center">${(gt[d] || 0).toLocaleString()}</td>`).join('') +
-    `<td class="p-2 text-right">${gtt.toLocaleString()}</td></tr>`;
-  document.getElementById('thead').innerHTML = `<tr><th class="p-2 text-left">Hub Name</th>` +
-    viewDates.map(d => `<th class="p-2 text-center">${fmt(d)}</th>`).join('') + `<th class="p-2 text-right">Total</th></tr>`;
-  document.getElementById('tbody').innerHTML = html;
-}
+    // Prioritized exact column candidate extraction with fuzzy key fallback
+    function getColVal(row, candidates) {
+      if (!row || typeof row !== 'object') return '';
+      
+      // 1. Direct key lookups (strict order)
+      for (let i = 0; i < candidates.length; i++) {
+        const key = candidates[i];
+        if (row[key] !== undefined && row[key] !== null) {
+          const str = String(row[key]).trim();
+          if (str !== '') return str;
+        }
+      }
 
-function exportCSV() {
-  const out = [['Hub Name', ...viewDates.map(fmt), 'Total'].map(x => `"${x}"`).join(',')];
-  for (const [hub, h] of view) out.push([`"${hub.replace(/"/g, '""')}"`, ...viewDates.map(d => h.d[d] || 0), h.total].join(','));
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([out.join('\n')], { type: 'text/csv' }));
-  a.download = `BRSNR_Hub_${new Date().toISOString().slice(0, 10)}.csv`;
-  a.click();
-}
+      // 2. Case-insensitive and whitespace/underscore-stripped key scanning
+      const rowKeys = Object.keys(row);
+      const normalizedCandidates = candidates.map(c => String(c).toLowerCase().replace(/[\s_-]+/g, ''));
 
-document.getElementById('presets').addEventListener('click', e => { if (e.target.dataset.p != null) setPreset(+e.target.dataset.p); });
-['df', 'dt', 'zone', 'lob'].forEach(id => document.getElementById(id).addEventListener('change', render));
-let t; document.getElementById('q').addEventListener('input', () => { clearTimeout(t); t = setTimeout(render, 150); });
-document.getElementById('exp').addEventListener('click', exportCSV);
-load().catch(e => { console.error(e); document.getElementById('status').textContent = 'Error loading data'; });
-</script>
+      for (let i = 0; i < rowKeys.length; i++) {
+        const rKey = rowKeys[i];
+        const normRKey = rKey.toLowerCase().replace(/[\s_-]+/g, '');
+        if (normalizedCandidates.includes(normRKey)) {
+          const val = row[rKey];
+          if (val !== undefined && val !== null) {
+            const str = String(val).trim();
+            if (str !== '') return str;
+          }
+        }
+      }
+
+      return '';
+    }
+
+    const COLS = { 
+      DATE: ['Date', 'date', 'ShipmentDate', 'shipment_date'], 
+      SHIPMENT_ID: ['ShipmentId', 'Shipment ID', 'shipment_id', 'shipmentId', 'tracking_id', 'trackingid'], 
+      HUB_NAME: ['Hub Name', 'HubName', 'hub_name', 'PH Name', 'PH_Name', 'ph_name', 'PHName', 'DeliveryHub', 'pickup_hub'], 
+      SELLER_NAME: ['seller_name', 'Seller name', 'SellerName', 'seller', 'merchant_name'], 
+      SELLER_ID: ['seller id', 'SellerId', 'seller_id'],
+      STATUS: ['Status', 'Shipment Status', 'status', 'shipment_status'], 
+      ZONE: ['Zone', 'zone', 'region'], 
+      LIB: ['Line_of_Business', 'LIB', 'LOB', 'lob', 'line_of_business'], 
+      CASPER_ID: ['Casper_id', 'Casper id', 'casper_id', 'casper id', 'CasperId', 'casperId'],
+      PARTNER_NAME: ['Partner Name', 'PartnerName', 'partner_name', 'Partner', 'partner', '3pl', '3pl_name', 'vendor', 'vendor_name', 'carrier', 'courier_partner'],
+      WM: ['FE_Name', 'WM name', 'WM', 'FE Name', 'wm_name', 'WMName', 'FEName', 'fe_name', 'wishmaster'], 
+      MH: ['MH Name', 'MH', 'mh_name', 'MHName', 'MotherHub', 'mother_hub'], 
+      RCA: ['RCA', 'rca'],
+      BAG_ID: ['BagId', 'Bag Id', 'bag_id', 'bagId', 'Bag ID', 'BagName', 'bag_name'],
+      GM: ['GM', 'gm', 'general_manager', 'GeneralManager'],
+      RM: ['RM', 'rm', 'regional_manager'],
+      AM: ['AM', 'am', 'area_manager'],
+      DISPATCH_TO_MH: ['Dispatched_to_TC', 'Dispatch to MH', 'dispatched_to_mh'],
+      RECEIVED_AT_MH: ['Received_to_TC', 'Received at MH', 'received_at_mh'],
+      DIFF: ['diff', 'Diff']
+    };
+
+    // Normalizes exact variations of EKART, ekart, or Ekart strictly to 'Ekart'
+    function normalizePartnerName(raw) {
+      if (!raw || isInvalid(raw)) return 'Direct / In-house';
+      const clean = String(raw).trim();
+      const lower = clean.toLowerCase();
+      
+      if (!lower || lower === 'none' || lower === 'null' || lower === 'unassigned' || lower === 'direct/inhouse' || lower === 'undefined') {
+        return 'Direct / In-house';
+      }
+
+      // Exact case-insensitive match only for 'ekart' (EKART, ekart, Ekart)
+      if (lower === 'ekart') {
+        return 'Ekart';
+      }
+
+      const stripped = lower.replace(/[\s_-]+/g, '');
+      if (stripped === 'trueflex' || stripped === 'truueflex') {
+        return 'Trueflex';
+      }
+      if (stripped.startsWith('wercatalyst')) {
+        return 'Wercatalyst Ventures';
+      }
+      if (stripped === 'loadshare') {
+        return 'Loadshare';
+      }
+      if (stripped === 'vxpress') {
+        return 'Vxpress';
+      }
+      if (stripped === 'wheeley') {
+        return 'Wheeley';
+      }
+      if (stripped.startsWith('princyen')) {
+        return 'Princy Enterprise';
+      }
+      if (stripped.startsWith('greenteck')) {
+        return 'Greenteck Logistics';
+      }
+
+      return clean;
+    }
+
+    const selectedFilters = {
+      'filter-week': [], 'filter-month': [], 'filter-gm': [], 'filter-seller': [],
+      'filter-mh': [], 'filter-hub': [], 'filter-wm': [], 'filter-bagid': [],
+      'filter-zone': [], 'filter-rm': [], 'filter-am': []
+    };
+
+    const filterLabels = {
+      'filter-week': 'All Weeks', 'filter-month': 'All Months', 'filter-gm': 'All GMs',
+      'filter-seller': 'All Sellers', 'filter-mh': 'All MH / MH Names', 'filter-hub': 'All Hubs',
+      'filter-wm': 'All WMs / FEs', 'filter-bagid': 'All Bag IDs', 'filter-zone': 'All Zones',
+      'filter-rm': 'All RMs', 'filter-am': 'All AMs'
+    };
+
+    const filterFriendlyNames = {
+      'filter-week': 'Week', 'filter-month': 'Month', 'filter-gm': 'GM', 'filter-seller': 'Seller',
+      'filter-mh': 'MH / MH Name', 'filter-hub': 'Hub Name', 'filter-wm': 'WM / FE',
+      'filter-bagid': 'Bag ID', 'filter-zone': 'Zone', 'filter-rm': 'RM', 'filter-am': 'AM'
+    };
+
+    const expandedZones = new Set();
+    const expandedHubs = new Set();
+
+    document.addEventListener('DOMContentLoaded', () => {
+      lucide.createIcons();
+      loadRepositoryData();
+
+      document.addEventListener('click', (e) => {
+        if (!e.target.closest('.multi-select-container')) {
+          closeAllMultiSelects();
+        }
+      });
+    });
+
+    function toggleTheme() {
+      document.documentElement.classList.toggle('dark');
+      if (currentTab === 'overview') renderCharts();
+    }
+
+    function setLobToggle(lobVal) {
+      selectedLobFilter = lobVal;
+      ['ALL', 'Ekart', 'Trueflex', 'APM'].forEach(val => {
+        const btn = document.getElementById(`lob-btn-${val}`);
+        if (val === lobVal) {
+          btn.className = 'lob-toggle-btn flex-1 py-1 px-1 rounded-md transition text-center bg-indigo-600 text-white font-semibold shadow-sm hover:ring-2 hover:ring-indigo-400';
+        } else {
+          btn.className = 'lob-toggle-btn flex-1 py-1 px-1 rounded-md transition text-center text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 hover:ring-2 hover:ring-indigo-400/30';
+        }
+      });
+      applyFilters();
+    }
+
+    function getLatestDatasetDate() {
+      let maxTime = -Infinity;
+      let maxDate = null;
+      for (let i = 0; i < masterData.length; i++) {
+        const pd = masterData[i].ParsedDate;
+        if (pd && pd.getTime() > maxTime) {
+          maxTime = pd.getTime();
+          maxDate = pd;
+        }
+      }
+      return maxDate ? new Date(maxDate) : new Date();
+    }
+
+    function setPresetDate(p) {
+      const f = document.getElementById('filter-date-from'), t = document.getElementById('filter-date-to');
+      const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      
+      ['all', '3days', '7days', '30days'].forEach(id => {
+        const btn = document.getElementById(`preset-${id}`);
+        if (btn) {
+          if (id === p) {
+            btn.className = 'preset-btn px-2.5 py-1 bg-indigo-600 text-white font-semibold rounded transition duration-200 shadow-sm border border-transparent hover:ring-2 hover:ring-indigo-400';
+          } else {
+            btn.className = 'preset-btn px-2.5 py-1 bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 rounded font-medium transition duration-200 shadow-sm border border-transparent hover:bg-indigo-600 hover:text-white hover:ring-2 hover:ring-indigo-400';
+          }
+        }
+      });
+
+      resetMultiSelect('filter-week', false);
+      resetMultiSelect('filter-month', false);
+      if (p === 'all') { 
+        f.value = ''; 
+        t.value = ''; 
+      } else if (p === '3days' || p === '7days' || p === '30days') {
+        const refDate = getLatestDatasetDate();
+        const past = new Date(refDate);
+        const daysBack = p === '3days' ? 2 : (p === '7days' ? 6 : 29);
+        past.setDate(past.getDate() - daysBack);
+        f.value = iso(past); 
+        t.value = iso(refDate);
+      }
+      applyFilters();
+    }
+
+    function openMultiSelect(id) {
+      closeAllMultiSelects();
+      document.getElementById(`dropdown-${id}`).classList.remove('hidden');
+    }
+
+    function toggleMultiSelect(id) {
+      const dropdown = document.getElementById(`dropdown-${id}`);
+      const isHidden = dropdown.classList.contains('hidden');
+      closeAllMultiSelects();
+      if (isHidden) dropdown.classList.remove('hidden');
+    }
+
+    function closeAllMultiSelects() {
+      document.querySelectorAll('.multi-select-container [id^="dropdown-"]').forEach(el => el.classList.add('hidden'));
+    }
+
+    function filterDropdownOptions(id, query) {
+      openMultiSelect(id);
+      const q = query.toLowerCase().trim();
+      document.querySelectorAll(`#options-${id} label.option-item`).forEach(lbl => {
+        lbl.style.display = lbl.innerText.toLowerCase().includes(q) ? 'flex' : 'none';
+      });
+    }
+
+    function fillMultiSelect(id, set) {
+      const optionsContainer = document.getElementById(`options-${id}`);
+      if (!optionsContainer) return;
+      const sorted = Array.from(set).sort();
+      let html = `
+        <label class="flex items-center space-x-2 px-2 py-1 hover:bg-slate-100 dark:hover:bg-slate-700 rounded cursor-pointer font-semibold text-slate-700 dark:text-slate-300 border-b border-slate-200 dark:border-slate-700 mb-1" onclick="event.stopPropagation()">
+          <input type="checkbox" onchange="handleSelectAll('${id}', this.checked)" id="selectAll-${id}" class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
+          <span>Select All</span>
+        </label>
+      `;
+
+      sorted.forEach(val => {
+        const checked = selectedFilters[id].includes(val) ? 'checked' : '';
+        const escapedVal = val.replace(/'/g, "\\'");
+        html += `
+          <label class="option-item flex items-center space-x-2 px-2 py-1 hover:bg-slate-100 dark:hover:bg-slate-700 rounded cursor-pointer text-slate-800 dark:text-slate-200" onclick="event.stopPropagation()">
+            <input type="checkbox" value="${val}" ${checked} onchange="handleOptionToggle('${id}', '${escapedVal}', this.checked)" class="cb-${id} rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
+            <span class="truncate">${val}</span>
+          </label>
+        `;
+      });
+
+      optionsContainer.innerHTML = html;
+      updateMultiSelectLabel(id, sorted.length);
+    }
+
+    function handleSelectAll(id, isChecked) {
+      const checkboxes = document.querySelectorAll(`.cb-${id}`);
+      checkboxes.forEach(cb => { cb.checked = isChecked; });
+      selectedFilters[id] = isChecked ? Array.from(checkboxes).map(cb => cb.value) : [];
+      updateMultiSelectLabel(id, checkboxes.length);
+      applyFilters(true);
+    }
+
+    function handleOptionToggle(id, val, isChecked) {
+      if (isChecked) {
+        if (!selectedFilters[id].includes(val)) selectedFilters[id].push(val);
+      } else {
+        selectedFilters[id] = selectedFilters[id].filter(item => item !== val);
+      }
+
+      const totalBoxes = document.querySelectorAll(`.cb-${id}`).length;
+      const selectAllCb = document.getElementById(`selectAll-${id}`);
+      if (selectAllCb) {
+        selectAllCb.checked = selectedFilters[id].length === totalBoxes && totalBoxes > 0;
+      }
+
+      updateMultiSelectLabel(id, totalBoxes);
+      applyFilters(true);
+    }
+
+    function resetMultiSelect(id, triggerApply = true) {
+      selectedFilters[id] = [];
+      document.querySelectorAll(`.cb-${id}`).forEach(cb => cb.checked = false);
+      const selectAll = document.getElementById(`selectAll-${id}`);
+      if (selectAll) selectAll.checked = false;
+      updateMultiSelectLabel(id, document.querySelectorAll(`.cb-${id}`).length);
+      if (triggerApply) applyFilters(true);
+    }
+
+    function removeSingleFilterValue(id, val) {
+      handleOptionToggle(id, val, false);
+    }
+
+    function updateMultiSelectLabel(id, totalCount) {
+      const labelEl = document.getElementById(`label-${id}`);
+      if (!labelEl) return;
+      const count = selectedFilters[id].length;
+      if (count === 0 || count === totalCount) {
+        labelEl.textContent = filterLabels[id];
+      } else if (count <= 2) {
+        labelEl.textContent = selectedFilters[id].join(', ');
+      } else {
+        labelEl.textContent = `${count} Selected (${selectedFilters[id][0]}, ...)`;
+      }
+      renderActiveFilterBadges();
+    }
+
+    function renderActiveFilterBadges() {
+      const container = document.getElementById('active-filter-badges');
+      let badgesHtml = '';
+
+      Object.keys(selectedFilters).forEach(id => {
+        selectedFilters[id].forEach(val => {
+          const escapedVal = val.replace(/'/g, "\\'");
+          badgesHtml += `
+            <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-indigo-100 text-indigo-800 dark:bg-indigo-950 dark:text-indigo-200 border border-indigo-200 dark:border-indigo-800 font-medium">
+              <span class="text-indigo-500 font-bold mr-1">${filterFriendlyNames[id]}:</span>${val}
+              <button type="button" onclick="removeSingleFilterValue('${id}', '${escapedVal}')" class="ml-1 text-indigo-600 dark:text-indigo-400 hover:text-rose-600 dark:hover:text-rose-400 font-bold focus:outline-none">&times;</button>
+            </span>
+          `;
+        });
+      });
+
+      if (selectedLobFilter !== 'ALL') {
+        badgesHtml += `
+          <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-indigo-100 text-indigo-800 dark:bg-indigo-950 dark:text-indigo-200 border border-indigo-200 dark:border-indigo-800 font-medium">
+            <span class="text-indigo-500 font-bold mr-1">LOB:</span>${selectedLobFilter}
+            <button type="button" onclick="setLobToggle('ALL')" class="ml-1 text-indigo-600 dark:text-indigo-400 hover:text-rose-600 dark:hover:text-rose-400 font-bold focus:outline-none">&times;</button>
+          </span>
+        `;
+      }
+      container.innerHTML = badgesHtml;
+    }
+
+    function formatDateISO(dateObj) {
+      if (!dateObj || isNaN(dateObj.getTime())) return null;
+      return `${dateObj.getFullYear()}-${String(dateObj.getMonth() + 1).padStart(2, '0')}-${String(dateObj.getDate()).padStart(2, '0')}`;
+    }
+
+    async function loadRepositoryData() {
+      showStatusBanner("Loading master data...", "info");
+      masterData = [];
+      globalGmShipments = {};
+      try {
+        const manifestRes = await fetch('data/master-manifest.json', { cache: 'no-cache' });
+        if (!manifestRes.ok) throw new Error('master-manifest.json missing');
+        const files = (await manifestRes.json()).sort().reverse();
+
+        const [gmShip, ...months] = await Promise.all([
+          fetch('data/master-gm-shipments.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : {}),
+          ...files.map(f => fetch('data/' + f, { cache: 'no-cache' }).then(r => r.json()))
+        ]);
+        globalGmShipments = gmShip;
+
+        months.forEach(m => (m.records || []).forEach(rec => {
+          const rawMh = getColVal(rec, COLS.MH);
+          // Strictly exclude any mother hub containing GMH
+          if (isMhGmh(rawMh)) return;
+
+          const rawStatus = getColVal(rec, COLS.STATUS);
+          // Strictly exclude statuses except dispatched_to_mh and received_at_mh
+          if (!isStatusAllowed(rawStatus)) return;
+
+          const rawDate = getColVal(rec, COLS.DATE);
+          const pd = parseDateStrFast(rawDate);
+          
+          const rawHub = getColVal(rec, COLS.HUB_NAME);
+          const hubResolved = cleanVal(rawHub, 'Unassigned Hub');
+          
+          const rawPartner = getColVal(rec, COLS.PARTNER_NAME);
+          const partnerResolved = normalizePartnerName(rawPartner);
+
+          let gm = getColVal(rec, COLS.GM);
+          if (gm && gm.toLowerCase() === 'somnath g') gm = 'Somnath Ghosh';
+
+          const record = {
+            ...rec,
+            Date: rawDate,
+            ParsedDate: pd,
+            ts: pd ? pd.getTime() : 0,
+            Month: pd ? pd.toLocaleString('default', { month: 'long', year: 'numeric' }) : null,
+            Week: pd ? getWeekIdentifier(pd) : null,
+            ShipmentId: getColVal(rec, COLS.SHIPMENT_ID),
+            CasperId: getColVal(rec, COLS.CASPER_ID),
+            BagId: cleanVal(getColVal(rec, COLS.BAG_ID), 'No Bag ID'),
+            Status: rawStatus,
+            Zone: cleanVal(getColVal(rec, COLS.ZONE), 'Unassigned Zone'),
+            'Hub Name': hubResolved,
+            HubName: hubResolved,
+            MH: cleanVal(rawMh, 'Unassigned MH'),
+            GM: cleanVal(gm, 'Unassigned GM'),
+            WM: cleanVal(getColVal(rec, COLS.WM), 'Unassigned WM / FE'),
+            SellerName: cleanVal(getColVal(rec, COLS.SELLER_NAME), 'Unassigned Seller'),
+            'Partner Name': partnerResolved,
+            PartnerName: partnerResolved,
+            LOB: cleanVal(getColVal(rec, COLS.LIB), 'ALL'),
+            RM: cleanVal(getColVal(rec, COLS.RM), 'Unassigned RM'),
+            AM: cleanVal(getColVal(rec, COLS.AM), 'Unassigned AM')
+          };
+
+          masterData.push(record);
+        }));
+
+        showStatusBanner(`Loaded ${masterData.length.toLocaleString()} shipments from ${files.length} month file(s).`, masterData.length ? "success" : "warning");
+        renderGMViewTables();
+        applyFilters(true);
+      } catch (e) {
+        console.error("Error loading master data:", e);
+        showStatusBanner("Error loading master data JSON.", "error");
+      }
+    }
+
+    function isInvalid(val) {
+      if (val === undefined || val === null) return true;
+      const clean = String(val).trim().toUpperCase();
+      return clean === '' || clean === '#N/A' || clean === 'N/A' || clean === 'NA' || clean === '#VALUE!' || clean === 'NULL' || clean === 'UNDEFINED';
+    }
+
+    function cleanVal(val, defaultVal = 'Unassigned') {
+      return isInvalid(val) ? defaultVal : String(val).trim();
+    }
+
+    function parseDateStrFast(str) {
+      if (!str) return null;
+      const trimmed = str.trim();
+      const p = trimmed.split(/[-/]/);
+      if (p.length === 3) {
+        if (p[0].length <= 2 && p[2].length === 4) {
+          const d = new Date(parseInt(p[2]), parseInt(p[1]) - 1, parseInt(p[0]));
+          if (!isNaN(d.getTime())) return d;
+        }
+        if (p[0].length === 4) {
+          const d = new Date(parseInt(p[0]), parseInt(p[1]) - 1, parseInt(p[2]));
+          if (!isNaN(d.getTime())) return d;
+        }
+      }
+      const nativeDate = Date.parse(trimmed);
+      return !isNaN(nativeDate) ? new Date(nativeDate) : null;
+    }
+
+    function getWeekIdentifier(date) {
+      const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+      const dayNum = d.getUTCDay() || 7;
+      d.setUTCDate(d.getUTCDate() + 4 - dayNum);
+      const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+      const weekNo = Math.ceil((((d - yearStart) / 86400000) + 1) / 7);
+      return `Week ${weekNo}, ${d.getUTCFullYear()}`;
+    }
+
+    function debouncedApplyFilters() {
+      clearTimeout(debounceTimer);
+      debounceTimer = setTimeout(() => { applyFilters(true); }, 150);
+    }
+
+    function renderGMViewTables() {
+      const countHeaderRow = document.getElementById('gm-count-header-row');
+      const countTbody = document.getElementById('gm-count-tbody');
+      const pctHeaderRow = document.getElementById('gm-pct-header-row');
+      const pctTbody = document.getElementById('gm-pct-tbody');
+      if (!countHeaderRow || !countTbody || !pctHeaderRow || !pctTbody) return;
+
+      const recentDates = [...new Set(masterData.map(r => r.Date))]
+        .filter(Boolean)
+        .sort((a, b) => (parseDateStrFast(b) || 0) - (parseDateStrFast(a) || 0))
+        .slice(0, 5);
+
+      const fmtDate = ds => {
+        const d = parseDateStrFast(ds);
+        if (!d) return ds;
+        return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
+      };
+
+      const row1 = `<th class="xl-h">Date</th>` + recentDates.map(d => `<th class="xl-h">${fmtDate(d)}</th>`).join('');
+      const row2 = `<th class="xl-h">GM</th>` + recentDates.map(() => `<th class="xl-h">BRSNR</th>`).join('');
+      [countHeaderRow, pctHeaderRow].forEach(row => {
+        row.className = '';
+        row.innerHTML = row1;
+        row.parentElement.closest('table').className = 'xl-table';
+        let sub = row.parentElement.querySelector('.sub-row');
+        if (!sub) {
+          sub = document.createElement('tr');
+          sub.className = 'sub-row';
+          row.after(sub);
+        }
+        sub.innerHTML = row2;
+      });
+      [countTbody, pctTbody].forEach(tb => { tb.className = ''; });
+
+      const gmBrsnrCounts = {};
+      masterData.forEach(r => {
+        let gm = r.GM;
+        if (isInvalid(gm) || !r.Date) return;
+        if (gm.toLowerCase() === 'somnath g') gm = 'Somnath Ghosh';
+        const c = gmBrsnrCounts[gm] || (gmBrsnrCounts[gm] = {});
+        c[r.Date] = (c[r.Date] || 0) + 1;
+      });
+
+      const normalizedGmShipments = {};
+      Object.keys(globalGmShipments).forEach(gm => {
+        let cleanGm = gm;
+        if (cleanGm.toLowerCase() === 'somnath g') cleanGm = 'Somnath Ghosh';
+        if (!normalizedGmShipments[cleanGm]) normalizedGmShipments[cleanGm] = {};
+        Object.keys(globalGmShipments[gm]).forEach(date => {
+          normalizedGmShipments[cleanGm][date] = (normalizedGmShipments[cleanGm][date] || 0) + globalGmShipments[gm][date];
+        });
+      });
+
+      const allGms = Array.from(new Set([...Object.keys(gmBrsnrCounts), ...Object.keys(normalizedGmShipments)]))
+        .filter(gm => !EXCLUDED_GMS.includes(gm.trim().toLowerCase()))
+        .sort();
+
+      function getPrevDateStr(dateStr) {
+        const parsed = parseDateStrFast(dateStr);
+        if (!parsed) return null;
+        const prev = new Date(parsed);
+        prev.setDate(prev.getDate() - 1);
+        return `${prev.getFullYear()}-${String(prev.getMonth() + 1).padStart(2, '0')}-${String(prev.getDate()).padStart(2, '0')}`;
+      }
+
+      const cntCell = n => `<td class="xl-n">${(n || 0).toLocaleString()}</td>`;
+      const pctCell = (n, den) => {
+        const p = den > 0 ? (n / den) * 100 : 0;
+        return `<td class="${p > 0.12 ? 'xl-bad' : 'xl-good'}">${p.toFixed(2)}%</td>`;
+      };
+      const nameTd = gm => `<td class="xl-n">${gm}</td>`;
+
+      let countBodyHtml = '', pctBodyHtml = '';
+      const grand = {};
+      recentDates.forEach(d => { grand[d] = { B: 0, den: 0 }; });
+
+      allGms.forEach(gm => {
+        let cRow = `<tr>${nameTd(gm)}`, pRow = cRow;
+        recentDates.forEach(date => {
+          const b = (gmBrsnrCounts[gm] && gmBrsnrCounts[gm][date]) || 0;
+          const prev = getPrevDateStr(date);
+          const den = (prev && normalizedGmShipments[gm] && normalizedGmShipments[gm][prev]) || 0;
+          cRow += cntCell(b);
+          pRow += pctCell(b, den);
+          grand[date].B += b; grand[date].den += den;
+        });
+        countBodyHtml += cRow + '</tr>';
+        pctBodyHtml += pRow + '</tr>';
+      });
+
+      const gtName = `<td class="xl-h">Grand Total</td>`;
+      let gtC = `<tr>${gtName}`, gtP = `<tr>${gtName}`;
+      recentDates.forEach(d => {
+        const g = grand[d];
+        const pB = g.den > 0 ? (g.B / g.den) * 100 : 0;
+        gtC += `<td class="xl-h">${g.B.toLocaleString()}</td>`;
+        gtP += `<td class="${pB > 0.12 ? 'xl-bad' : 'xl-good'}">${pB.toFixed(2)}%</td>`;
+      });
+      countBodyHtml += gtC + '</tr>';
+      pctBodyHtml += gtP + '</tr>';
+
+      countTbody.innerHTML = countBodyHtml;
+      pctTbody.innerHTML = pctBodyHtml;
+    }
+
+    function updateDynamicFilterOptions() {
+      const filterConfigs = [
+        { id: 'filter-week', field: 'Week' }, { id: 'filter-month', field: 'Month' },
+        { id: 'filter-gm', field: 'GM' }, { id: 'filter-seller', field: 'SellerName' },
+        { id: 'filter-mh', field: 'MH' }, { id: 'filter-hub', field: 'HubName' },
+        { id: 'filter-wm', field: 'WM' }, { id: 'filter-bagid', field: 'BagId' },
+        { id: 'filter-zone', field: 'Zone' }, { id: 'filter-rm', field: 'RM' }, { id: 'filter-am', field: 'AM' }
+      ];
+
+      filterConfigs.forEach(config => {
+        const scopedDataset = getFilteredDataExcluding(config.id);
+        const availableSet = new Set();
+        for (let i = 0; i < scopedDataset.length; i++) {
+          const val = scopedDataset[i][config.field];
+          if (!isInvalid(val)) {
+            availableSet.add(val);
+          }
+        }
+        selectedFilters[config.id] = selectedFilters[config.id].filter(val => availableSet.has(val));
+        fillMultiSelect(config.id, availableSet);
+      });
+    }
+
+    function getFilteredDataExcluding(excludedFilterId) {
+      const searchInput = document.getElementById('filter-search');
+      const search = searchInput ? searchInput.value.toLowerCase().trim() : '';
+      const df = document.getElementById('filter-date-from').value ? parseDateStrFast(document.getElementById('filter-date-from').value) : null;
+      let dt = document.getElementById('filter-date-to').value ? parseDateStrFast(document.getElementById('filter-date-to').value) : null;
+      if (dt) dt.setHours(23, 59, 59, 999);
+
+      const selWk = excludedFilterId === 'filter-week' ? [] : selectedFilters['filter-week'];
+      const selMo = excludedFilterId === 'filter-month' ? [] : selectedFilters['filter-month'];
+      const selGm = excludedFilterId === 'filter-gm' ? [] : selectedFilters['filter-gm'];
+      const selSeller = excludedFilterId === 'filter-seller' ? [] : selectedFilters['filter-seller'];
+      const selMh = excludedFilterId === 'filter-mh' ? [] : selectedFilters['filter-mh'];
+      const selHub = excludedFilterId === 'filter-hub' ? [] : selectedFilters['filter-hub'];
+      const selWm = excludedFilterId === 'filter-wm' ? [] : selectedFilters['filter-wm'];
+      const selBagId = excludedFilterId === 'filter-bagid' ? [] : selectedFilters['filter-bagid'];
+      const selZone = excludedFilterId === 'filter-zone' ? [] : selectedFilters['filter-zone'];
+      const selRm = excludedFilterId === 'filter-rm' ? [] : selectedFilters['filter-rm'];
+      const selAm = excludedFilterId === 'filter-am' ? [] : selectedFilters['filter-am'];
+
+      const res = [];
+
+      for (let i = 0; i < masterData.length; i++) {
+        const r = masterData[i];
+
+        // Guard against any GMH mother hub entry
+        if (isMhGmh(r.MH)) continue;
+
+        // Guard against any status outside dispatched_to_mh and received_at_mh
+        if (!isStatusAllowed(r.Status)) continue;
+
+        if (selGm.length > 0 && !selGm.includes(r.GM)) continue;
+        if (selSeller.length > 0 && !selSeller.includes(r.SellerName)) continue;
+        if (selMh.length > 0 && !selMh.includes(r.MH)) continue;
+        if (selHub.length > 0 && !selHub.includes(r.HubName)) continue;
+        if (selWm.length > 0 && !selWm.includes(r.WM)) continue;
+        if (selBagId.length > 0 && !selBagId.includes(r.BagId)) continue;
+        if (selZone.length > 0 && !selZone.includes(r.Zone)) continue;
+        if (selRm.length > 0 && !selRm.includes(r.RM)) continue;
+        if (selAm.length > 0 && !selAm.includes(r.AM)) continue;
+
+        if (selectedLobFilter !== 'ALL') {
+          const rLob = (r.LOB || '').toLowerCase();
+          if (selectedLobFilter === 'APM') {
+            if (rLob !== 'apm' && rLob !== 'lma') continue;
+          } else if (rLob !== selectedLobFilter.toLowerCase()) continue;
+        }
+
+        const rd = r.ParsedDate;
+        if (rd) {
+          if (selWk.length > 0 && !selWk.includes(r.Week)) continue;
+          if (selMo.length > 0 && !selMo.includes(r.Month)) continue;
+          if (df && rd < df) continue;
+          if (dt && rd > dt) continue;
+        } else if (selWk.length > 0 || selMo.length > 0 || df || dt) continue;
+
+        if (search && 
+            !(r.ShipmentId || '').toLowerCase().includes(search) && 
+            !(r.CasperId || '').toLowerCase().includes(search) && 
+            !(r.BagId || '').toLowerCase().includes(search) && 
+            !(r.WM || '').toLowerCase().includes(search) && 
+            !(r.HubName || '').toLowerCase().includes(search) &&
+            !(r.PartnerName || '').toLowerCase().includes(search) &&
+            !(r.SellerName || '').toLowerCase().includes(search)) {
+          continue;
+        }
+
+        res.push(r);
+      }
+      return res;
+    }
+
+    function getAllDatesDesc() {
+      const set = new Set();
+      getFilteredDataExcluding(null).forEach(r => { if (r.Date) set.add(r.Date); });
+      return Array.from(set).sort((a, b) => (parseDateStrFast(b) || 0) - (parseDateStrFast(a) || 0));
+    }
+
+    function applyFilters(rebuildOptions = true) {
+      if (rebuildOptions) updateDynamicFilterOptions();
+      filteredData = getFilteredDataExcluding(null);
+      updateKPIs();
+      if (currentTab === 'matrix') renderPHWMAgingMatrix();
+      else if (currentTab === 'overview') renderCharts();
+      else if (currentTab === 'gmview') renderGMViewTables();
+      else if (currentTab === 'tables') renderSummaryTables();
+      else if (currentTab === 'table') renderShipmentsTable();
+    }
+
+    function updateKPIs() {
+      const tot = filteredData.length;
+      
+      const distinctDates = new Set();
+      const hubMap = {};
+      const gmMap = {};
+
+      for (let i = 0; i < filteredData.length; i++) {
+        const r = filteredData[i];
+        if (r.Date) distinctDates.add(r.Date);
+
+        if (!isInvalid(r.HubName)) {
+          hubMap[r.HubName] = (hubMap[r.HubName] || 0) + 1;
+        }
+
+        // Exclude unassigned GM from the Top GM KPI calculation
+        if (!isInvalid(r.GM) && r.GM.trim().toLowerCase() !== 'unassigned gm' && r.GM.trim().toLowerCase() !== 'unassigned') {
+          gmMap[r.GM] = (gmMap[r.GM] || 0) + 1;
+        }
+      }
+
+      const numDays = distinctDates.size || 1;
+      const avgBrsnr = tot > 0 ? Math.round(tot / numDays) : 0;
+      
+      const avgEl = document.getElementById('kpi-avg-brsnr');
+      if (avgEl) avgEl.textContent = avgBrsnr.toLocaleString();
+      
+      const avgSubEl = document.getElementById('kpi-avg-brsnr-sub');
+      if (avgSubEl) avgSubEl.textContent = `${tot.toLocaleString()} over ${numDays} day${numDays > 1 ? 's' : ''}`;
+
+      const sortedHubs = Object.entries(hubMap).sort((a, b) => b[1] - a[1]);
+      if (sortedHubs.length > 0) {
+        const topHub = sortedHubs[0];
+        const hubEl = document.getElementById('kpi-top-hub-name');
+        hubEl.textContent = topHub[0];
+        hubEl.title = topHub[0];
+        document.getElementById('kpi-top-hub-count').textContent = `${topHub[1].toLocaleString()} shipments`;
+      } else {
+        document.getElementById('kpi-top-hub-name').textContent = '-';
+        document.getElementById('kpi-top-hub-count').textContent = '0 shipments';
+      }
+
+      const sortedGMs = Object.entries(gmMap).sort((a, b) => b[1] - a[1]);
+      if (sortedGMs.length > 0) {
+        const topGM = sortedGMs[0];
+        const gmEl = document.getElementById('kpi-top-gm-name');
+        gmEl.textContent = topGM[0];
+        gmEl.title = topGM[0];
+        document.getElementById('kpi-top-gm-count').textContent = `${topGM[1].toLocaleString()} shipments`;
+      } else {
+        document.getElementById('kpi-top-gm-name').textContent = '-';
+        document.getElementById('kpi-top-gm-count').textContent = '0 shipments';
+      }
+
+      document.getElementById('kpi-active-zones').textContent = '4';
+
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function renderCharts() {
+      const isDark = document.documentElement.classList.contains('dark');
+      const textColor = isDark ? '#f8fafc' : '#0f172a';
+
+      // Helper function to detect unassigned / unwanted label variants
+      const isFilteredOutLabel = (label, bannedList) => {
+        if (!label) return true;
+        const norm = String(label).trim().toLowerCase();
+        return bannedList.some(banned => norm === banned.toLowerCase());
+      };
+
+      // 1. Daily Volume Trend
+      const dailyMap = {};
+      for (let i = 0; i < filteredData.length; i++) {
+        const r = filteredData[i];
+        if (r.Date) dailyMap[r.Date] = (dailyMap[r.Date] || 0) + 1;
+      }
+      getAllDatesDesc().forEach(d => { if (!(d in dailyMap)) dailyMap[d] = 0; });
+      let sortedDates = Object.keys(dailyMap).sort((a, b) => (parseDateStrFast(b) || 0) - (parseDateStrFast(a) || 0));
+      let displayLabels = [...sortedDates], displayValues = sortedDates.map(d => dailyMap[d]);
+
+      if (sortedDates.length > 0 && sortedDates.length <= 4) {
+        displayLabels = ['', ...sortedDates, ''];
+        displayValues = [null, ...sortedDates.map(d => dailyMap[d]), null];
+      }
+
+      document.getElementById('chart-daily-trend').parentElement.style.minWidth = Math.max(800, displayLabels.length * 70) + 'px';
+      createChart('chart-daily-trend', 'line', {
+        labels: displayLabels,
+        datasets: [{ label: 'Shipments', data: displayValues, borderColor: '#6366f1', backgroundColor: 'rgba(99, 102, 241, 0.15)', fill: true, tension: 0.3, pointRadius: 5 }]
+      }, { scales: { x: { ticks: { color: textColor } }, y: { ticks: { color: textColor } } } });
+
+      // 2. Zone Split
+      const zoneMap = {};
+      for (let i = 0; i < filteredData.length; i++) {
+        const r = filteredData[i];
+        if (!isInvalid(r.Zone)) zoneMap[r.Zone] = (zoneMap[r.Zone] || 0) + 1;
+      }
+      const sortedZones = Object.entries(zoneMap).sort((a, b) => b[1] - a[1]);
+      createChart('chart-zone', 'pie', {
+        labels: sortedZones.map(i => i[0]).slice(0, 4),
+        datasets: [{ data: sortedZones.map(i => i[1]).slice(0, 4), backgroundColor: ['#6366f1', '#10b981', '#f59e0b', '#ec4899'] }]
+      });
+
+      // 3. GM Wise Volume Distribution (Excludes Unassigned GM)
+      const gmMap = {};
+      for (let i = 0; i < filteredData.length; i++) {
+        const r = filteredData[i];
+        if (!isInvalid(r.GM) && !isFilteredOutLabel(r.GM, ['unassigned gm', 'unassigned'])) {
+          gmMap[r.GM] = (gmMap[r.GM] || 0) + 1;
+        }
+      }
+      const topGMs = Object.entries(gmMap).sort((a, b) => b[1] - a[1]).slice(0, 10);
+      createChart('chart-gm-column', 'bar', {
+        labels: topGMs.map(i => i[0]),
+        datasets: [{ label: 'Volume', data: topGMs.map(i => i[1]), backgroundColor: '#6366f1', borderRadius: 6 }]
+      }, { scales: { x: { ticks: { color: textColor } }, y: { ticks: { color: textColor } } } });
+
+      // 4. WM / FE Wise Volume Distribution (Excludes Unassigned WM / FE)
+      const wmMap = {};
+      for (let i = 0; i < filteredData.length; i++) {
+        const r = filteredData[i];
+        if (!isInvalid(r.WM) && !isFilteredOutLabel(r.WM, ['unassigned wm / fe', 'unassigned wm', 'unassigned fe', 'unassigned'])) {
+          wmMap[r.WM] = (wmMap[r.WM] || 0) + 1;
+        }
+      }
+      const topWMs = Object.entries(wmMap).sort((a, b) => b[1] - a[1]).slice(0, 10);
+      createChart('chart-wm-column', 'bar', {
+        labels: topWMs.map(i => i[0]),
+        datasets: [{ label: 'Volume', data: topWMs.map(i => i[1]), backgroundColor: '#0ea5e9', borderRadius: 6 }]
+      }, { scales: { x: { ticks: { color: textColor } }, y: { ticks: { color: textColor } } } });
+
+      // 5. Hub Name Wise Volume
+      const phMap = {};
+      for (let i = 0; i < filteredData.length; i++) {
+        const r = filteredData[i];
+        if (!isInvalid(r.HubName)) phMap[r.HubName] = (phMap[r.HubName] || 0) + 1;
+      }
+      const topPHs = Object.entries(phMap).sort((a, b) => b[1] - a[1]).slice(0, 8);
+      createChart('chart-ph-bar', 'bar', {
+        labels: topPHs.map(i => i[0]),
+        datasets: [{ label: 'Volume', data: topPHs.map(i => i[1]), backgroundColor: '#8b5cf6', borderRadius: 6 }]
+      }, { scales: { x: { ticks: { color: textColor } }, y: { ticks: { color: textColor } } } });
+
+      // 6. Top Mother Hubs (MH) (GMH automatically excluded)
+      const mhMap = {};
+      for (let i = 0; i < filteredData.length; i++) {
+        const r = filteredData[i];
+        if (!isInvalid(r.MH) && !isMhGmh(r.MH)) mhMap[r.MH] = (mhMap[r.MH] || 0) + 1;
+      }
+      const topMH = Object.entries(mhMap).sort((a, b) => b[1] - a[1]).slice(0, 8);
+      createChart('chart-top-mh', 'bar', {
+        labels: topMH.map(i => i[0]),
+        datasets: [{ label: 'Volume', data: topMH.map(i => i[1]), backgroundColor: '#3b82f6', borderRadius: 4 }]
+      }, { indexAxis: 'y', scales: { x: { ticks: { color: textColor }, beginAtZero: true }, y: { ticks: { color: textColor } } } });
+
+      // 7. Seller Wise Volume Distribution
+      const sellerMap = {};
+      for (let i = 0; i < filteredData.length; i++) {
+        const r = filteredData[i];
+        if (!isInvalid(r.SellerName)) sellerMap[r.SellerName] = (sellerMap[r.SellerName] || 0) + 1;
+      }
+      const topSellers = Object.entries(sellerMap).sort((a, b) => b[1] - a[1]).slice(0, 10);
+      createChart('chart-seller-column', 'bar', {
+        labels: topSellers.map(i => i[0].length > 20 ? i[0].substring(0, 20) + '...' : i[0]),
+        datasets: [{ label: 'Volume', data: topSellers.map(i => i[1]), backgroundColor: '#ec4899', borderRadius: 6 }]
+      }, { scales: { x: { ticks: { color: textColor } }, y: { ticks: { color: textColor } } } });
+
+      // 8. Partner Wise Volume (Excludes 'Direct / In-house')
+      const partnerMap = {};
+      for (let i = 0; i < filteredData.length; i++) {
+        const r = filteredData[i];
+        const norm = r.PartnerName || 'Direct / In-house';
+        if (!isFilteredOutLabel(norm, ['direct / in-house', 'direct/inhouse', 'unassigned'])) {
+          partnerMap[norm] = (partnerMap[norm] || 0) + 1;
+        }
+      }
+
+      let topPartners = Object.entries(partnerMap).sort((a, b) => b[1] - a[1]).slice(0, 10);
+      const partnerEl = document.getElementById('chart-partner-column');
+      if (partnerEl) {
+        if (topPartners.length === 0) {
+          topPartners = [['No 3PL / Partner Data', 0]];
+        }
+        partnerEl.parentElement.style.minWidth = Math.max(800, topPartners.length * 80) + 'px';
+        createChart('chart-partner-column', 'bar', {
+          labels: topPartners.map(i => i[0].length > 20 ? i[0].substring(0, 20) + '...' : i[0]),
+          datasets: [{ label: 'Volume', data: topPartners.map(i => i[1]), backgroundColor: '#14b8a6', borderRadius: 6 }]
+        }, { scales: { x: { ticks: { color: textColor } }, y: { ticks: { color: textColor }, beginAtZero: true } } });
+      }
+
+      // 9. Bag ID Wise Volume (Filters out unassigned WM from hover tooltip)
+      const bagMap = {};
+      for (let i = 0; i < filteredData.length; i++) {
+        const r = filteredData[i];
+        const bag = r.BagId || 'No Bag ID';
+        if (isInvalid(bag)) continue;
+        if (!bagMap[bag]) {
+          bagMap[bag] = { count: 0, wms: new Set(), hubs: new Set() };
+        }
+        bagMap[bag].count++;
+        if (r.WM && !isInvalid(r.WM) && !isFilteredOutLabel(r.WM, ['unassigned wm / fe', 'unassigned wm', 'unassigned fe', 'unassigned'])) {
+          bagMap[bag].wms.add(r.WM);
+        }
+        if (r.HubName && !isInvalid(r.HubName)) {
+          bagMap[bag].hubs.add(r.HubName);
+        }
+      }
+
+      let topBags = Object.entries(bagMap).sort((a, b) => b[1].count - a[1].count).slice(0, 12);
+      const bagEl = document.getElementById('chart-bagid-column');
+      if (bagEl) {
+        if (topBags.length === 0) {
+          topBags = [['No Bag ID Data', { count: 0, wms: new Set(['-']), hubs: new Set(['-']) }]];
+        }
+        bagEl.parentElement.style.minWidth = Math.max(800, topBags.length * 80) + 'px';
+        
+        const bagMetaLookup = {};
+        topBags.forEach(([bId, info]) => {
+          bagMetaLookup[bId] = {
+            wm: Array.from(info.wms).join(', ') || 'N/A',
+            hub: Array.from(info.hubs).join(', ') || 'Unassigned Hub'
+          };
+        });
+
+        createChart('chart-bagid-column', 'bar', {
+          labels: topBags.map(i => i[0].length > 18 ? i[0].substring(0, 18) + '...' : i[0]),
+          datasets: [{
+            label: 'Shipment Volume',
+            data: topBags.map(i => i[1].count),
+            backgroundColor: '#f59e0b',
+            borderRadius: 6
+          }]
+        }, {
+          scales: {
+            x: { ticks: { color: textColor } },
+            y: { ticks: { color: textColor }, beginAtZero: true }
+          },
+          plugins: {
+            tooltip: {
+              enabled: true,
+              callbacks: {
+                title: (context) => `Bag ID: ${topBags[context[0].dataIndex][0]}`,
+                label: (context) => `Volume: ${context.raw.toLocaleString()} shipments`,
+                afterLabel: (context) => {
+                  const bId = topBags[context.dataIndex][0];
+                  const meta = bagMetaLookup[bId] || { wm: '-', hub: '-' };
+                  return [`WM / FE: ${meta.wm}`, `Hub Name: ${meta.hub}`];
+                }
+              }
+            }
+          }
+        });
+      }
+    }
+
+    function createChart(id, type, data, options = {}) {
+      if (chartInstances[id]) chartInstances[id].destroy();
+      const canvasEl = document.getElementById(id);
+      if (!canvasEl) return;
+      const ctx = canvasEl.getContext('2d');
+      const isDark = document.documentElement.classList.contains('dark');
+      const textColor = isDark ? '#f8fafc' : '#0f172a';
+      const isPie = type === 'pie';
+      const isHorizontal = options.indexAxis === 'y';
+
+      chartInstances[id] = new Chart(ctx, {
+        type: type, data: data,
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          layout: { padding: isHorizontal ? { right: 40 } : { top: 24 } },
+          ...options,
+          plugins: {
+            legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 10 }, color: textColor } },
+            datalabels: {
+              display: c => c.dataset.data[c.dataIndex] !== null,
+              color: isPie ? '#ffffff' : textColor,
+              font: { weight: 'bold', size: 11 },
+              anchor: isPie ? 'center' : 'end',
+              align: isPie ? 'center' : (type === 'line' ? 'top' : 'end'),
+              formatter: v => (typeof v === 'number' ? v.toLocaleString() : v)
+            },
+            ...options.plugins
+          }
+        }
+      });
+    }
+
+    function toggleZoneRow(zoneKey) {
+      if (expandedZones.has(zoneKey)) expandedZones.delete(zoneKey);
+      else expandedZones.add(zoneKey);
+      renderPHWMAgingMatrix();
+    }
+
+    function toggleHubRow(hubKey) {
+      if (expandedHubs.has(hubKey)) expandedHubs.delete(hubKey);
+      else expandedHubs.add(hubKey);
+      renderPHWMAgingMatrix();
+    }
+
+    function renderPHWMAgingMatrix() {
+      const hierarchy = {};
+      for (let i = 0; i < filteredData.length; i++) {
+        const r = filteredData[i];
+        const z = r.Zone || 'Unassigned Zone';
+        const ph = r.HubName || 'Unassigned Hub';
+        const wm = r.WM || 'Unassigned WM / FE';
+        const d = r.Date || 'No Date';
+
+        if (!hierarchy[z]) hierarchy[z] = { grandTotal: 0, dates: {}, phs: {} };
+        hierarchy[z].grandTotal++;
+        hierarchy[z].dates[d] = (hierarchy[z].dates[d] || 0) + 1;
+
+        if (!hierarchy[z].phs[ph]) hierarchy[z].phs[ph] = { grandTotal: 0, dates: {}, wms: {} };
+        hierarchy[z].phs[ph].grandTotal++;
+        hierarchy[z].phs[ph].dates[d] = (hierarchy[z].phs[ph].dates[d] || 0) + 1;
+
+        if (!hierarchy[z].phs[ph].wms[wm]) hierarchy[z].phs[ph].wms[wm] = { grandTotal: 0, dates: {} };
+        hierarchy[z].phs[ph].wms[wm].grandTotal++;
+        hierarchy[z].phs[ph].wms[wm].dates[d] = (hierarchy[z].phs[ph].dates[d] || 0) + 1;
+      }
+
+      const dates = getAllDatesDesc();
+      document.getElementById('matrix-thead-ph-wm').innerHTML = `<th class="p-3">Hierarchy (Zone &gt; Hub Name &gt; WM / FE)</th>` + dates.map(d => `<th class="p-3 text-center">${d}</th>`).join('') + `<th class="p-3 text-right bg-slate-100 dark:bg-slate-900">Total</th>`;
+
+      let html = '';
+      Object.entries(hierarchy).sort((a, b) => b[1].grandTotal - a[1].grandTotal).forEach(([z, zData]) => {
+        const isZoneExpanded = expandedZones.has(z);
+        let zRow = `<tr onclick="toggleZoneRow('${z.replace(/'/g, "\\'")}')" class="cursor-pointer bg-slate-200/80 dark:bg-slate-900/80 font-bold border-b border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white hover:bg-slate-300/80 transition">
+          <td class="p-3 font-semibold text-indigo-700 dark:text-indigo-300"><span class="inline-block w-4 text-xs">${isZoneExpanded ? '▼' : '▶'}</span> 🌐 Zone: ${z}</td>`;
+        dates.forEach(d => { zRow += `<td class="p-3 text-center">${(zData.dates[d] || 0) ? zData.dates[d].toLocaleString() : '-'}</td>`; });
+        zRow += `<td class="p-3 text-right text-indigo-700 dark:text-indigo-300 font-extrabold">${zData.grandTotal.toLocaleString()}</td></tr>`;
+        html += zRow;
+
+        if (isZoneExpanded) {
+          Object.entries(zData.phs).sort((a, b) => b[1].grandTotal - a[1].grandTotal).forEach(([ph, phData]) => {
+            const hubKey = `${z}___${ph}`;
+            const isHubExpanded = expandedHubs.has(hubKey);
+            let phRow = `<tr onclick="toggleHubRow('${hubKey.replace(/'/g, "\\'")}')" class="cursor-pointer bg-indigo-50/70 dark:bg-indigo-950/40 font-bold border-b border-indigo-100 text-indigo-900 dark:text-indigo-200 transition">
+              <td class="p-2.5 pl-8"><span class="inline-block w-4 text-xs">${isHubExpanded ? '▼' : '▶'}</span> 🏢 Hub: ${ph}</td>`;
+            dates.forEach(d => { phRow += `<td class="p-2.5 text-center">${(phData.dates[d] || 0) ? phData.dates[d].toLocaleString() : '-'}</td>`; });
+            phRow += `<td class="p-2.5 text-right text-indigo-600 font-extrabold">${phData.grandTotal.toLocaleString()}</td></tr>`;
+            html += phRow;
+
+            if (isHubExpanded) {
+              Object.entries(phData.wms).sort((a, b) => b[1].grandTotal - a[1].grandTotal).forEach(([wm, wmData]) => {
+                let wmRow = `<tr class="hover:bg-slate-100/50 text-slate-700 dark:text-slate-300 border-b border-slate-100">
+                  <td class="p-2 pl-14 font-mono">🚚 WM / FE: ${wm}</td>`;
+                dates.forEach(d => { wmRow += `<td class="p-2 text-center">${(wmData.dates[d] || 0) ? wmData.dates[d].toLocaleString() : '-'}</td>`; });
+                wmRow += `<td class="p-2 text-right font-semibold text-slate-900 dark:text-white">${wmData.grandTotal.toLocaleString()}</td></tr>`;
+                html += wmRow;
+              });
+            }
+          });
+        }
+      });
+      document.getElementById('matrix-tbody-ph-wm').innerHTML = html;
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function renderSummaryTables() {
+      const tot = filteredData.length || 1;
+      populateSummaryTable('tbl-zone-body', 'Zone', tot);
+      populateSummaryTable('tbl-seller-body', 'SellerName', tot);
+      populateSummaryTable('tbl-gm-body', 'GM', tot);
+      populateSummaryTable('tbl-wm-body', 'WM', tot);
+      populateSummaryTable('tbl-ph-body', 'HubName', tot);
+    }
+
+    function populateSummaryTable(elementId, fieldKey, totalCount) {
+      const map = {};
+      for (let i = 0; i < filteredData.length; i++) {
+        const k = filteredData[i][fieldKey];
+        if (isInvalid(k)) continue;
+        map[k] = (map[k] || 0) + 1;
+      }
+      let html = '';
+      Object.entries(map).sort((a, b) => b[1] - a[1]).forEach(([key, count]) => {
+        html += `<tr class="hover:bg-slate-50 dark:hover:bg-slate-700"><td class="p-2 font-medium">${key}</td><td class="p-2 text-right font-mono font-semibold">${count.toLocaleString()}</td><td class="p-2 text-right font-mono text-indigo-600 font-semibold">${((count / totalCount) * 100).toFixed(1)}%</td></tr>`;
+      });
+      document.getElementById(elementId).innerHTML = html;
+    }
+
+    function renderShipmentsTable() {
+      const tbody = document.getElementById('shipments-tbody');
+      const tot = filteredData.length, pages = Math.ceil(tot / pageSize) || 1;
+      currentPage = Math.min(currentPage, pages);
+      document.getElementById('table-record-count').textContent = `Showing ${tot ? (currentPage - 1) * pageSize + 1 : 0} to ${Math.min(currentPage * pageSize, tot)} of ${tot.toLocaleString()} shipments`;
+      document.getElementById('page-indicator').textContent = `Page ${currentPage} of ${pages}`;
+
+      const start = (currentPage - 1) * pageSize;
+      let html = '';
+      for (let i = start; i < Math.min(start + pageSize, tot); i++) {
+        const r = filteredData[i];
+        html += `<tr class="hover:bg-slate-50 dark:hover:bg-slate-700">
+          <td class="p-3">${r.Date || '-'}</td>
+          <td class="p-3 font-mono text-indigo-600 font-semibold">${r.ShipmentId || '-'}</td>
+          <td class="p-3 font-mono text-slate-700 dark:text-slate-300 font-medium">${r.CasperId || '-'}</td>
+          <td class="p-3 font-mono text-amber-600 dark:text-amber-400 font-semibold">${r.BagId || '-'}</td>
+          <td class="p-3"><span class="px-2 py-0.5 rounded text-[10px] font-semibold ${(r.Status || '').toLowerCase().includes('received') ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">${r.Status || '-'}</span></td>
+          <td class="p-3">${r.Zone || '-'}</td>
+          <td class="p-3">${r.HubName || '-'}</td>
+          <td class="p-3">${r.MH || '-'}</td>
+          <td class="p-3 font-medium">${r.GM || '-'}</td>
+          <td class="p-3">${r.WM || '-'}</td>
+          <td class="p-3 truncate max-w-[150px]">${r.SellerName || '-'}</td>
+          <td class="p-3 truncate max-w-[120px] font-medium text-slate-600 dark:text-slate-300">${r.PartnerName || '-'}</td>
+          <td class="p-3">${r.LOB || '-'}</td>
+        </tr>`;
+      }
+      tbody.innerHTML = html;
+    }
+
+    function prevPage() { if (currentPage > 1) { currentPage--; renderShipmentsTable(); } }
+    function nextPage() { currentPage++; renderShipmentsTable(); }
+    function changePageSize() { pageSize = parseInt(document.getElementById('table-page-size').value); currentPage = 1; renderShipmentsTable(); }
+
+    function switchTab(t) {
+      currentTab = t;
+      ['overview', 'matrix', 'gmview', 'tables', 'table'].forEach(tab => {
+        document.getElementById(`tab-${tab}`).classList.add('hidden');
+        const btn = document.getElementById(`tab-btn-${tab}`);
+        btn.classList.remove('border-indigo-600', 'text-indigo-600', 'font-semibold', 'bg-indigo-50', 'dark:bg-slate-800', 'ring-1', 'ring-indigo-300');
+        btn.classList.add('border-transparent', 'text-slate-500');
+      });
+      document.getElementById(`tab-${t}`).classList.remove('hidden');
+      const targetBtn = document.getElementById(`tab-btn-${t}`);
+      targetBtn.classList.remove('border-transparent', 'text-slate-500');
+      targetBtn.classList.add('border-indigo-600', 'text-indigo-600', 'font-semibold', 'bg-indigo-50', 'dark:bg-slate-800', 'ring-1', 'ring-indigo-300');
+
+      if (t === 'matrix') renderPHWMAgingMatrix();
+      else if (t === 'overview') renderCharts();
+      else if (t === 'gmview') renderGMViewTables();
+      else if (t === 'tables') renderSummaryTables();
+      else if (t === 'table') renderShipmentsTable();
+    }
+
+    function resetAllFilters() {
+      ['filter-search', 'filter-date-from', 'filter-date-to'].forEach(id => { document.getElementById(id).value = ''; });
+      Object.keys(selectedFilters).forEach(id => resetMultiSelect(id, false));
+      setLobToggle('ALL');
+      setPresetDate('all');
+    }
+
+    function exportFilteredCSV() { downloadBlob(Papa.unparse(filteredData), `BRSNR_Export_${new Date().toISOString().split('T')[0]}.csv`); }
+
+    function exportHierarchicalAgingCSV(tableId, filenamePrefix) {
+      const hierarchy = {};
+      filteredData.forEach(r => {
+        const z = r.Zone || 'Unassigned Zone', ph = r.HubName || 'Unassigned Hub', wm = r.WM || 'Unassigned WM / FE', d = r.Date || 'No Date';
+        if (!hierarchy[z]) hierarchy[z] = { phs: {} };
+        if (!hierarchy[z].phs[ph]) hierarchy[z].phs[ph] = { wms: {} };
+        if (!hierarchy[z].phs[ph].wms[wm]) hierarchy[z].phs[ph].wms[wm] = { grandTotal: 0, dates: {} };
+        hierarchy[z].phs[ph].wms[wm].grandTotal++;
+        hierarchy[z].phs[ph].wms[wm].dates[d] = (hierarchy[z].phs[ph].dates[d] || 0) + 1;
+      });
+
+      const dates = getAllDatesDesc();
+      const csvRows = [['"Zone"', '"Hub Name"', '"WM / FE Name"', ...dates.map(d => `"${d}"`), '"Total"'].join(',')];
+
+      Object.keys(hierarchy).sort().forEach(z => {
+        Object.keys(hierarchy[z].phs).sort().forEach(ph => {
+          Object.keys(hierarchy[z].phs[ph].wms).sort().forEach(wm => {
+            const wmData = hierarchy[z].phs[ph].wms[wm];
+            const row = [`"${z}"`, `"${ph}"`, `"${wm}"`];
+            dates.forEach(d => row.push(wmData.dates[d] || 0));
+            row.push(wmData.grandTotal);
+            csvRows.push(row.join(','));
+          });
+        });
+      });
+      downloadBlob(csvRows.join('\n'), `${filenamePrefix}_${new Date().toISOString().split('T')[0]}.csv`);
+    }
+
+    function downloadBlob(content, name) {
+      const blob = new Blob([content], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click();
+    }
+
+    function showStatusBanner(msg) {
+      document.getElementById('status-banner-text').textContent = msg;
+      document.getElementById('status-banner').classList.remove('hidden');
+    }
+  </script>
 </body>
 </html>
