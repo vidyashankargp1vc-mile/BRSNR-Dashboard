@@ -8,6 +8,13 @@ const mappingFile = path.join(__dirname, '../data/hub-mapping.csv');
 const IGNORED_STATUSES = ['received_at_ph', 'received_at_seller'];
 const ALLOWED_STATUSES = ['dispatched_to_mh', 'received_at_mh'];
 
+// Shipment-level detail (Bag ID, Shipment ID, Casper ID) is kept only for the last N days.
+// Everything older is aggregated into counts per unique combination of AGG_DIMS.
+const DETAIL_DAYS = 7;
+const AGG_DIMS = ['Date', 'HubName', 'Zone', 'LOB', 'GM', 'RM', 'AM', 'MH', 'WM', 'SellerName', 'PartnerName', 'RCA'];
+const DETAIL_FIELDS = ['Date', 'ShipmentId', 'CasperId', 'BagId', 'Status', 'HubName', 'Zone', 'LOB', 'GM', 'RM', 'AM', 'MH', 'WM', 'SellerName', 'PartnerName', 'RCA'];
+const ISO_RE = /^\d{4}-\d{2}-\d{2}$/;
+
 function isInvalid(val) {
   if (!val) return true;
   const clean = String(val).trim().toUpperCase();
@@ -49,6 +56,23 @@ function getMonthKey(dateObj) {
   return `${year}-${month}`; // e.g., "2026-10"
 }
 
+// Columnar + dictionary encoding: low-cardinality fields become {dict, indexes}; near-unique fields stay raw.
+function encodeTable(rows, fields) {
+  const n = rows.length, dict = {}, cols = {};
+  fields.forEach(f => {
+    const idx = new Map(), list = [], col = new Array(n);
+    for (let i = 0; i < n; i++) {
+      const v = rows[i][f];
+      let k = idx.get(v);
+      if (k === undefined) { k = list.length; idx.set(v, k); list.push(v); }
+      col[i] = k;
+    }
+    if (list.length > n * 0.5) cols[f] = rows.map(r => r[f]);
+    else { dict[f] = list; cols[f] = col; }
+  });
+  return { n, fields, dict, cols };
+}
+
 function loadHubMapping() {
   const hubToGM = {};
   if (!fs.existsSync(mappingFile)) return hubToGM;
@@ -71,7 +95,7 @@ async function run() {
     .filter(f => f.endsWith('.csv') && f !== 'hub-mapping.csv')
     .sort().reverse(); // newest first, same dedup order as old frontend
   const seenIds = new Set();
-  const monthlyRecords = {}; // { "2026-10": [records...] }
+  const allRows = []; // deduped, filtered shipment rows (aggregated below)
   const gmShipments = {};
 
   files.forEach(file => {
@@ -111,11 +135,9 @@ async function run() {
 
           // Same filters the dashboard applies on load: keep only these statuses, drop GMH
           if (ALLOWED_STATUSES.includes(st) && !mh.toUpperCase().includes('GMH')) {
-            const monthKey = getMonthKey(pd);
-            if (!monthlyRecords[monthKey]) monthlyRecords[monthKey] = [];
-
-            monthlyRecords[monthKey].push({
-              Date: dtStr || 'Unassigned Date',
+            allRows.push({
+              MonthKey: getMonthKey(pd),
+              Date: pd ? formatDateISO(pd) : 'Unassigned Date',
               ShipmentId: id,
               HubName: cleanVal(row['Hub Name'] || row['PH Name'], 'Unassigned'),
               SellerName: cleanVal(row['seller_name'] || row['Seller name'], 'Unknown Seller'),
@@ -138,15 +160,42 @@ async function run() {
     });
   });
 
-  // One JSON per month
+  // Detail window = last DETAIL_DAYS days of data
+  let maxDate = '';
+  allRows.forEach(r => { if (ISO_RE.test(r.Date) && r.Date > maxDate) maxDate = r.Date; });
+  let cutoff = '';
+  if (maxDate) {
+    const d = new Date(maxDate + 'T00:00:00Z');
+    d.setUTCDate(d.getUTCDate() - (DETAIL_DAYS - 1));
+    cutoff = d.toISOString().slice(0, 10);
+  }
+  const detailRows = allRows.filter(r => ISO_RE.test(r.Date) && r.Date >= cutoff);
+
+  // Aggregate all rows per month: one row per unique AGG_DIMS combination + Count
+  const monthAgg = {}; // { "2026-10": { map: Map(key -> index), rows: [], counts: [] } }
+  allRows.forEach(r => {
+    const m = monthAgg[r.MonthKey] || (monthAgg[r.MonthKey] = { map: new Map(), rows: [], counts: [] });
+    const key = AGG_DIMS.map(d => r[d]).join('\u0001');
+    const i = m.map.get(key);
+    if (i === undefined) { m.map.set(key, m.rows.length); m.rows.push(r); m.counts.push(1); }
+    else m.counts[i]++;
+  });
+
   const manifest = [];
-  Object.keys(monthlyRecords).sort().forEach(monthKey => {
+  Object.keys(monthAgg).sort().forEach(monthKey => {
     const fileName = `master-data-${monthKey}.json`;
-    const payload = { month: monthKey, records: monthlyRecords[monthKey] };
+    const m = monthAgg[monthKey];
+    const payload = { month: monthKey, ...encodeTable(m.rows, AGG_DIMS), counts: m.counts };
     fs.writeFileSync(path.join(dataDir, fileName), JSON.stringify(payload));
     manifest.push(fileName);
-    console.log(`Compiled ${monthlyRecords[monthKey].length} records into ${fileName}`);
+    const total = m.counts.reduce((a, b) => a + b, 0);
+    console.log(`Compiled ${total} shipments as ${m.rows.length} rows into ${fileName}`);
   });
+
+  // Shipment-level detail for the last DETAIL_DAYS days
+  const detailPayload = { days: DETAIL_DAYS, from: cutoff, to: maxDate, ...encodeTable(detailRows, DETAIL_FIELDS) };
+  fs.writeFileSync(path.join(dataDir, 'master-detail.json'), JSON.stringify(detailPayload));
+  console.log(`Detail: ${detailRows.length} shipments (${cutoff} to ${maxDate}) into master-detail.json`);
 
   // GM shipment denominators, written once
   fs.writeFileSync(path.join(dataDir, 'master-gm-shipments.json'), JSON.stringify(gmShipments));
