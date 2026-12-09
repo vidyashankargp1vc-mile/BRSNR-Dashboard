@@ -76,6 +76,12 @@
 
         <!-- RIGHT HEADER ACTION BAR -->
         <div class="flex items-center space-x-3 sm:space-x-5">
+          <!-- RCA TOGGLE -->
+          <div class="inline-flex p-1 bg-slate-100 dark:bg-slate-900 rounded-lg border border-slate-300 dark:border-slate-700 gap-1 text-[11px] font-medium h-8 items-center">
+            <button type="button" onclick="setRcaToggle('BRSNR')" id="rca-btn-BRSNR" class="py-1 px-3 rounded-md transition text-slate-600 dark:text-slate-300 hover:ring-2 hover:ring-indigo-400/30">BRSNR</button>
+            <button type="button" onclick="setRcaToggle('Missort')" id="rca-btn-Missort" class="py-1 px-3 rounded-md transition text-slate-600 dark:text-slate-300 hover:ring-2 hover:ring-indigo-400/30">Missort</button>
+          </div>
+
           <!-- HANGING THEME BULB TOGGLE BUTTON -->
           <div class="relative flex items-center pt-10 z-40" id="bulb-container">
             <button onclick="toggleTheme()" id="theme-toggle-btn" title="Toggle Light/Dark Theme" class="relative group p-2 rounded-full border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 hover:scale-110 active:scale-95 transition-all duration-300 shadow-md hover:ring-2 hover:ring-amber-400">
@@ -742,6 +748,26 @@
     let debounceTimer = null;
     let selectedLobFilter = 'ALL';
     let currentTab = 'matrix';
+    let selectedRcaFilter = 'ALL';
+    // RCA value (lowercased, spaces/hyphens -> _) -> toggle. Edit here if labels change.
+    const RCA_MATCH = {
+      BRSNR: v => v === 'brsnr',
+      Missort: v => v === 'mixed_bag_different_mh' || v.includes('missort')
+    };
+    const RCA_ON = 'py-1 px-3 rounded-md transition bg-indigo-600 text-white font-semibold shadow-sm hover:ring-2 hover:ring-indigo-400';
+    const RCA_OFF = 'py-1 px-3 rounded-md transition text-slate-600 dark:text-slate-300 hover:ring-2 hover:ring-indigo-400/30';
+
+    function syncRcaButtons() {
+      ['BRSNR', 'Missort'].forEach(k => {
+        document.getElementById(`rca-btn-${k}`).className = k === selectedRcaFilter ? RCA_ON : RCA_OFF;
+      });
+    }
+
+    function setRcaToggle(val) {
+      selectedRcaFilter = selectedRcaFilter === val ? 'ALL' : val;
+      syncRcaButtons();
+      applyFilters(true);
+    }
 
     // Allowed statuses strictly restricted to dispatched_to_mh and received_at_mh
     const ALLOWED_STATUSES = ['dispatched_to_mh', 'received_at_mh'];
@@ -1129,6 +1155,7 @@
             Month: pd ? pd.toLocaleString('default', { month: 'long', year: 'numeric' }) : null,
             Week: pd ? getWeekIdentifier(pd) : null,
             ShipmentId: getColVal(rec, COLS.SHIPMENT_ID),
+            RcaKey: getColVal(rec, COLS.RCA).toLowerCase().replace(/[\s-]+/g, '_'),
             CasperId: getColVal(rec, COLS.CASPER_ID),
             BagId: cleanVal(getColVal(rec, COLS.BAG_ID), 'No Bag ID'),
             Status: rawStatus,
@@ -1357,6 +1384,8 @@
 
         // Guard against any status outside dispatched_to_mh and received_at_mh
         if (!isStatusAllowed(r.Status)) continue;
+
+        if (selectedRcaFilter !== 'ALL' && !RCA_MATCH[selectedRcaFilter](r.RcaKey)) continue;
 
         if (selGm.length > 0 && !selGm.includes(r.GM)) continue;
         if (selSeller.length > 0 && !selSeller.includes(r.SellerName)) continue;
@@ -1855,6 +1884,7 @@
     function resetAllFilters() {
       ['filter-search', 'filter-date-from', 'filter-date-to'].forEach(id => { document.getElementById(id).value = ''; });
       Object.keys(selectedFilters).forEach(id => resetMultiSelect(id, false));
+      selectedRcaFilter = 'ALL'; syncRcaButtons();
       setLobToggle('ALL');
       setPresetDate('all');
     }
