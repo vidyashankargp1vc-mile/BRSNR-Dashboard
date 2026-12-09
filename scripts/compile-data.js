@@ -7,6 +7,7 @@ const mappingFile = path.join(__dirname, '../data/hub-mapping.csv');
 
 const IGNORED_STATUSES = ['received_at_ph', 'received_at_seller'];
 const ALLOWED_STATUSES = ['dispatched_to_mh', 'received_at_mh'];
+
 function isInvalid(val) {
   if (!val) return true;
   const clean = String(val).trim().toUpperCase();
@@ -104,12 +105,15 @@ async function run() {
         const status = cleanVal(row['Status'] || row['Shipment Status'], 'Unknown Status');
 
         if (!IGNORED_STATUSES.includes(status)) {
-                    seenIds.add(id); // before the filter, so the newest row still wins dedup
+          seenIds.add(id); // before the filter, so the newest row still wins dedup
           const mh = cleanVal(row['MH Name'] || row['MH'], 'Unassigned MH');
           const st = status.toLowerCase().replace(/[\s-]+/g, '_');
+
+          // Same filters the dashboard applies on load: keep only these statuses, drop GMH
           if (ALLOWED_STATUSES.includes(st) && !mh.toUpperCase().includes('GMH')) {
             const monthKey = getMonthKey(pd);
             if (!monthlyRecords[monthKey]) monthlyRecords[monthKey] = [];
+
             monthlyRecords[monthKey].push({
               Date: dtStr || 'Unassigned Date',
               ShipmentId: id,
@@ -120,6 +124,7 @@ async function run() {
               LOB: cleanVal(row['Line_of_Business'] || row['LIB'] || row['LOB'], 'Unassigned'),
               WM: cleanVal(row['FE_Name'] || row['WM name'], 'Unassigned WM / FE'),
               MH: mh,
+              RCA: cleanVal(row['RCA'], 'None'),
               BagId: cleanVal(row['BagId'], 'None'),
               GM: cleanVal(row['GM'], 'Unassigned GM'),
               RM: cleanVal(row['RM'], 'None'),
@@ -127,10 +132,12 @@ async function run() {
               PartnerName: cleanVal(row['Partner Name'] || row['Partner'] || row['partner_name'] || row['partner'], 'None'),
               CasperId: cleanVal(row['casper_id'] || row['casper id'] || row['Casper_id'] || row['Casper id'] || row['CasperId'], 'None')
             });
-  }
+          }
         }
       }
     });
+  });
+
   // One JSON per month
   const manifest = [];
   Object.keys(monthlyRecords).sort().forEach(monthKey => {
