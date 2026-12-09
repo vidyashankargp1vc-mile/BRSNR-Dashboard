@@ -563,7 +563,7 @@
             <h3 class="text-sm font-bold text-slate-900 dark:text-white flex items-center space-x-2">
               <i data-lucide="package" class="w-4 h-4 text-indigo-600 dark:text-indigo-400"></i><span>Bag ID Wise Volume Distribution</span>
             </h3>
-            <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Hover on any Bag ID bar to view corresponding WM Name and Hub Name</p>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Hover on any Bag ID bar to view corresponding WM Name and Hub Name <span id="detail-window-note-bag" class="font-semibold"></span></p>
           </div>
           <span class="text-xs text-slate-500 dark:text-slate-400">Top Bag IDs (Descending)</span>
         </div>
@@ -744,7 +744,7 @@
   <script>
     Chart.register(ChartDataLabels);
 
-    let masterData = [], globalGmShipments = {}, filteredData = [], chartInstances = {}, currentPage = 1, pageSize = 50;
+    let masterData = [], detailData = [], detailInfo = null, globalGmShipments = {}, filteredData = [], filteredDetail = [], chartInstances = {}, currentPage = 1, pageSize = 50;
     let debounceTimer = null;
     let selectedLobFilter = 'ALL';
     let currentTab = 'matrix';
@@ -993,45 +993,69 @@
       document.querySelectorAll('.multi-select-container [id^="dropdown-"]').forEach(el => el.classList.add('hidden'));
     }
 
-    function filterDropdownOptions(id, query) {
-      openMultiSelect(id);
-      const q = query.toLowerCase().trim();
-      document.querySelectorAll(`#options-${id} label.option-item`).forEach(lbl => {
-        lbl.style.display = lbl.innerText.toLowerCase().includes(q) ? 'flex' : 'none';
-      });
+    const optionCache = {};
+    const optionQuery = {};
+    const OPTION_RENDER_LIMIT = 300;
+
+    function matchingOptions(id) {
+      const all = optionCache[id] || [];
+      const q = (optionQuery[id] || '').toLowerCase().trim();
+      return q ? all.filter(v => v.toLowerCase().includes(q)) : all;
     }
 
-    function fillMultiSelect(id, set) {
+    function renderMultiSelectOptions(id) {
       const optionsContainer = document.getElementById(`options-${id}`);
       if (!optionsContainer) return;
-      const sorted = Array.from(set).sort();
+      const matches = matchingOptions(id);
+      const selected = new Set(selectedFilters[id]);
+      const allChecked = matches.length > 0 && matches.every(v => selected.has(v));
+      const shown = matches.slice(0, OPTION_RENDER_LIMIT);
       let html = `
         <label class="flex items-center space-x-2 px-2 py-1 hover:bg-slate-100 dark:hover:bg-slate-700 rounded cursor-pointer font-semibold text-slate-700 dark:text-slate-300 border-b border-slate-200 dark:border-slate-700 mb-1" onclick="event.stopPropagation()">
-          <input type="checkbox" onchange="handleSelectAll('${id}', this.checked)" id="selectAll-${id}" class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
-          <span>Select All</span>
+          <input type="checkbox" onchange="handleSelectAll('${id}', this.checked)" id="selectAll-${id}" ${allChecked ? 'checked' : ''} class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
+          <span>Select All${matches.length !== (optionCache[id] || []).length ? ' (matches)' : ''}</span>
         </label>
       `;
-
-      sorted.forEach(val => {
-        const checked = selectedFilters[id].includes(val) ? 'checked' : '';
-        const escapedVal = val.replace(/'/g, "\\'");
+      shown.forEach(val => {
+        const checked = selected.has(val) ? 'checked' : '';
+        const escapedVal = val.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
         html += `
           <label class="option-item flex items-center space-x-2 px-2 py-1 hover:bg-slate-100 dark:hover:bg-slate-700 rounded cursor-pointer text-slate-800 dark:text-slate-200" onclick="event.stopPropagation()">
-            <input type="checkbox" value="${val}" ${checked} onchange="handleOptionToggle('${id}', '${escapedVal}', this.checked)" class="cb-${id} rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
+            <input type="checkbox" value="${val.replace(/"/g, '&quot;')}" ${checked} onchange="handleOptionToggle('${id}', '${escapedVal}', this.checked)" class="cb-${id} rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
             <span class="truncate">${val}</span>
           </label>
         `;
       });
-
+      if (matches.length > shown.length) {
+        html += `<div class="px-2 py-1 text-[10px] text-slate-500 dark:text-slate-400">+${(matches.length - shown.length).toLocaleString()} more. Type in the search box to narrow down.</div>`;
+      }
       optionsContainer.innerHTML = html;
-      updateMultiSelectLabel(id, sorted.length);
+    }
+
+    function filterDropdownOptions(id, query) {
+      openMultiSelect(id);
+      optionQuery[id] = query;
+      renderMultiSelectOptions(id);
+    }
+
+    function fillMultiSelect(id, set) {
+      optionCache[id] = Array.from(set).sort();
+      renderMultiSelectOptions(id);
+      updateMultiSelectLabel(id, optionCache[id].length);
     }
 
     function handleSelectAll(id, isChecked) {
-      const checkboxes = document.querySelectorAll(`.cb-${id}`);
-      checkboxes.forEach(cb => { cb.checked = isChecked; });
-      selectedFilters[id] = isChecked ? Array.from(checkboxes).map(cb => cb.value) : [];
-      updateMultiSelectLabel(id, checkboxes.length);
+      const targets = matchingOptions(id);
+      if (isChecked) {
+        const s = new Set(selectedFilters[id]);
+        targets.forEach(v => s.add(v));
+        selectedFilters[id] = Array.from(s);
+      } else {
+        const t = new Set(targets);
+        selectedFilters[id] = selectedFilters[id].filter(v => !t.has(v));
+      }
+      updateMultiSelectLabel(id, (optionCache[id] || []).length);
+      renderMultiSelectOptions(id);
       applyFilters(true);
     }
 
@@ -1041,23 +1065,14 @@
       } else {
         selectedFilters[id] = selectedFilters[id].filter(item => item !== val);
       }
-
-      const totalBoxes = document.querySelectorAll(`.cb-${id}`).length;
-      const selectAllCb = document.getElementById(`selectAll-${id}`);
-      if (selectAllCb) {
-        selectAllCb.checked = selectedFilters[id].length === totalBoxes && totalBoxes > 0;
-      }
-
-      updateMultiSelectLabel(id, totalBoxes);
+      updateMultiSelectLabel(id, (optionCache[id] || []).length);
       applyFilters(true);
     }
 
     function resetMultiSelect(id, triggerApply = true) {
       selectedFilters[id] = [];
-      document.querySelectorAll(`.cb-${id}`).forEach(cb => cb.checked = false);
-      const selectAll = document.getElementById(`selectAll-${id}`);
-      if (selectAll) selectAll.checked = false;
-      updateMultiSelectLabel(id, document.querySelectorAll(`.cb-${id}`).length);
+      updateMultiSelectLabel(id, (optionCache[id] || []).length);
+      renderMultiSelectOptions(id);
       if (triggerApply) applyFilters(true);
     }
 
@@ -1084,8 +1099,17 @@
       let badgesHtml = '';
 
       Object.keys(selectedFilters).forEach(id => {
+        if (selectedFilters[id].length > 12) {
+          badgesHtml += `
+            <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-indigo-100 text-indigo-800 dark:bg-indigo-950 dark:text-indigo-200 border border-indigo-200 dark:border-indigo-800 font-medium">
+              <span class="text-indigo-500 font-bold mr-1">${filterFriendlyNames[id]}:</span>${selectedFilters[id].length.toLocaleString()} selected
+              <button type="button" onclick="resetMultiSelect('${id}')" class="ml-1 text-indigo-600 dark:text-indigo-400 hover:text-rose-600 dark:hover:text-rose-400 font-bold focus:outline-none">&times;</button>
+            </span>
+          `;
+          return;
+        }
         selectedFilters[id].forEach(val => {
-          const escapedVal = val.replace(/'/g, "\\'");
+          const escapedVal = val.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
           badgesHtml += `
             <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-indigo-100 text-indigo-800 dark:bg-indigo-950 dark:text-indigo-200 border border-indigo-200 dark:border-indigo-800 font-medium">
               <span class="text-indigo-500 font-bold mr-1">${filterFriendlyNames[id]}:</span>${val}
@@ -1111,72 +1135,91 @@
       return `${dateObj.getFullYear()}-${String(dateObj.getMonth() + 1).padStart(2, '0')}-${String(dateObj.getDate()).padStart(2, '0')}`;
     }
 
+    // Per-field cleanup, applied once per unique value (dictionary entry), not per row
+    const FIELD_FIX = {
+      HubName: v => cleanVal(v, 'Unassigned Hub'),
+      Zone: v => cleanVal(v, 'Unassigned Zone'),
+      MH: v => cleanVal(v, 'Unassigned MH'),
+      GM: v => cleanVal((v && String(v).toLowerCase() === 'somnath g') ? 'Somnath Ghosh' : v, 'Unassigned GM'),
+      WM: v => cleanVal(v, 'Unassigned WM / FE'),
+      SellerName: v => cleanVal(v, 'Unassigned Seller'),
+      PartnerName: v => normalizePartnerName(v),
+      LOB: v => cleanVal(v, 'ALL'),
+      RM: v => cleanVal(v, 'Unassigned RM'),
+      AM: v => cleanVal(v, 'Unassigned AM'),
+      BagId: v => cleanVal(v, 'No Bag ID')
+    };
+
+    // Decodes the columnar/dictionary format written by scripts/compile-data.js into row objects.
+    // Aggregated tables carry t.counts (shipments per row); detail tables are one row per shipment (Count = 1).
+    function decodeTable(t) {
+      const n = t.n || 0;
+      const rows = new Array(n);
+      for (let i = 0; i < n; i++) rows[i] = {};
+      t.fields.forEach(f => {
+        const col = t.cols[f], d = t.dict[f], fix = FIELD_FIX[f];
+        if (d) {
+          const vals = fix ? d.map(fix) : d;
+          for (let i = 0; i < n; i++) rows[i][f] = vals[col[i]];
+        } else {
+          for (let i = 0; i < n; i++) rows[i][f] = fix ? fix(col[i]) : col[i];
+        }
+      });
+
+      const dateInfo = {}, rcaKeys = {};
+      const out = [];
+      for (let i = 0; i < n; i++) {
+        const r = rows[i];
+        if (isMhGmh(r.MH)) continue;
+        if (r.Status !== undefined && !isStatusAllowed(r.Status)) continue;
+        let di = dateInfo[r.Date];
+        if (!di) {
+          const pd = parseDateStrFast(r.Date);
+          di = dateInfo[r.Date] = {
+            ParsedDate: pd,
+            ts: pd ? pd.getTime() : 0,
+            Month: pd ? pd.toLocaleString('default', { month: 'long', year: 'numeric' }) : null,
+            Week: pd ? getWeekIdentifier(pd) : null
+          };
+        }
+        r.ParsedDate = di.ParsedDate; r.ts = di.ts; r.Month = di.Month; r.Week = di.Week;
+        const rk = rcaKeys[r.RCA];
+        r.RcaKey = rk !== undefined ? rk : (rcaKeys[r.RCA] = String(r.RCA || '').trim().toLowerCase().replace(/[\s-]+/g, '_'));
+        r.Count = t.counts ? t.counts[i] : 1;
+        out.push(r);
+      }
+      return out;
+    }
+
     async function loadRepositoryData() {
       showStatusBanner("Loading master data...", "info");
       masterData = [];
+      detailData = [];
+      detailInfo = null;
       globalGmShipments = {};
       try {
         const manifestRes = await fetch('data/master-manifest.json', { cache: 'no-cache' });
         if (!manifestRes.ok) throw new Error('master-manifest.json missing');
         const files = (await manifestRes.json()).sort().reverse();
 
-        const [gmShip, ...months] = await Promise.all([
+        const [gmShip, detail, ...months] = await Promise.all([
           fetch('data/master-gm-shipments.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : {}),
+          fetch('data/master-detail.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null),
           ...files.map(f => fetch('data/' + f, { cache: 'no-cache' }).then(r => r.json()))
         ]);
         globalGmShipments = gmShip;
 
-        months.forEach(m => (m.records || []).forEach(rec => {
-          const rawMh = getColVal(rec, COLS.MH);
-          // Strictly exclude any mother hub containing GMH
-          if (isMhGmh(rawMh)) return;
+        months.forEach(m => { masterData = masterData.concat(decodeTable(m)); });
+        if (detail) {
+          detailData = decodeTable(detail);
+          detailInfo = { days: detail.days, from: detail.from, to: detail.to };
+          const note = document.getElementById('detail-window-note-bag');
+          if (note) note.textContent = `(shipment-level data: ${detail.from} to ${detail.to})`;
+        }
 
-          const rawStatus = getColVal(rec, COLS.STATUS);
-          // Strictly exclude statuses except dispatched_to_mh and received_at_mh
-          if (!isStatusAllowed(rawStatus)) return;
-
-          const rawDate = getColVal(rec, COLS.DATE);
-          const pd = parseDateStrFast(rawDate);
-          
-          const rawHub = getColVal(rec, COLS.HUB_NAME);
-          const hubResolved = cleanVal(rawHub, 'Unassigned Hub');
-          
-          const rawPartner = getColVal(rec, COLS.PARTNER_NAME);
-          const partnerResolved = normalizePartnerName(rawPartner);
-
-          let gm = getColVal(rec, COLS.GM);
-          if (gm && gm.toLowerCase() === 'somnath g') gm = 'Somnath Ghosh';
-
-          const record = {
-            ...rec,
-            Date: rawDate,
-            ParsedDate: pd,
-            ts: pd ? pd.getTime() : 0,
-            Month: pd ? pd.toLocaleString('default', { month: 'long', year: 'numeric' }) : null,
-            Week: pd ? getWeekIdentifier(pd) : null,
-            ShipmentId: getColVal(rec, COLS.SHIPMENT_ID),
-            RcaKey: getColVal(rec, COLS.RCA).toLowerCase().replace(/[\s-]+/g, '_'),
-            CasperId: getColVal(rec, COLS.CASPER_ID),
-            BagId: cleanVal(getColVal(rec, COLS.BAG_ID), 'No Bag ID'),
-            Status: rawStatus,
-            Zone: cleanVal(getColVal(rec, COLS.ZONE), 'Unassigned Zone'),
-            'Hub Name': hubResolved,
-            HubName: hubResolved,
-            MH: cleanVal(rawMh, 'Unassigned MH'),
-            GM: cleanVal(gm, 'Unassigned GM'),
-            WM: cleanVal(getColVal(rec, COLS.WM), 'Unassigned WM / FE'),
-            SellerName: cleanVal(getColVal(rec, COLS.SELLER_NAME), 'Unassigned Seller'),
-            'Partner Name': partnerResolved,
-            PartnerName: partnerResolved,
-            LOB: cleanVal(getColVal(rec, COLS.LIB), 'ALL'),
-            RM: cleanVal(getColVal(rec, COLS.RM), 'Unassigned RM'),
-            AM: cleanVal(getColVal(rec, COLS.AM), 'Unassigned AM')
-          };
-
-          masterData.push(record);
-        }));
-
-        showStatusBanner(`Loaded ${masterData.length.toLocaleString()} shipments from ${files.length} month file(s).`, masterData.length ? "success" : "warning");
+        let total = 0;
+        for (let i = 0; i < masterData.length; i++) total += masterData[i].Count;
+        showStatusBanner(`Loaded ${total.toLocaleString()} shipments from ${files.length} month file(s)` + (detailInfo ? `. Bag ID, Shipment ID and the shipments table cover ${detailInfo.from} to ${detailInfo.to} only.` : '.'), total ? "success" : "warning");
         renderGMViewTables();
         applyFilters(true);
       } catch (e) {
@@ -1267,7 +1310,7 @@
         if (isInvalid(gm) || !r.Date) return;
         if (gm.toLowerCase() === 'somnath g') gm = 'Somnath Ghosh';
         const c = gmBrsnrCounts[gm] || (gmBrsnrCounts[gm] = {});
-        c[r.Date] = (c[r.Date] || 0) + 1;
+        c[r.Date] = (c[r.Date] || 0) + r.Count;
       });
 
       const normalizedGmShipments = {};
@@ -1355,68 +1398,60 @@
       });
     }
 
-    function getFilteredDataExcluding(excludedFilterId) {
+    const EMPTY_SET = new Set();
+
+    function filterRows(rows, excludedFilterId) {
       const searchInput = document.getElementById('filter-search');
       const search = searchInput ? searchInput.value.toLowerCase().trim() : '';
       const df = document.getElementById('filter-date-from').value ? parseDateStrFast(document.getElementById('filter-date-from').value) : null;
       let dt = document.getElementById('filter-date-to').value ? parseDateStrFast(document.getElementById('filter-date-to').value) : null;
       if (dt) dt.setHours(23, 59, 59, 999);
 
-      const selWk = excludedFilterId === 'filter-week' ? [] : selectedFilters['filter-week'];
-      const selMo = excludedFilterId === 'filter-month' ? [] : selectedFilters['filter-month'];
-      const selGm = excludedFilterId === 'filter-gm' ? [] : selectedFilters['filter-gm'];
-      const selSeller = excludedFilterId === 'filter-seller' ? [] : selectedFilters['filter-seller'];
-      const selMh = excludedFilterId === 'filter-mh' ? [] : selectedFilters['filter-mh'];
-      const selHub = excludedFilterId === 'filter-hub' ? [] : selectedFilters['filter-hub'];
-      const selWm = excludedFilterId === 'filter-wm' ? [] : selectedFilters['filter-wm'];
-      const selBagId = excludedFilterId === 'filter-bagid' ? [] : selectedFilters['filter-bagid'];
-      const selZone = excludedFilterId === 'filter-zone' ? [] : selectedFilters['filter-zone'];
-      const selRm = excludedFilterId === 'filter-rm' ? [] : selectedFilters['filter-rm'];
-      const selAm = excludedFilterId === 'filter-am' ? [] : selectedFilters['filter-am'];
+      const sel = id => excludedFilterId === id ? EMPTY_SET : new Set(selectedFilters[id]);
+      const selWk = sel('filter-week'), selMo = sel('filter-month'), selGm = sel('filter-gm'),
+            selSeller = sel('filter-seller'), selMh = sel('filter-mh'), selHub = sel('filter-hub'),
+            selWm = sel('filter-wm'), selBagId = sel('filter-bagid'), selZone = sel('filter-zone'),
+            selRm = sel('filter-rm'), selAm = sel('filter-am');
+      const lobFilter = selectedLobFilter.toLowerCase();
+      const rcaMatch = selectedRcaFilter !== 'ALL' ? RCA_MATCH[selectedRcaFilter] : null;
 
       const res = [];
 
-      for (let i = 0; i < masterData.length; i++) {
-        const r = masterData[i];
+      for (let i = 0; i < rows.length; i++) {
+        const r = rows[i];
 
-        // Guard against any GMH mother hub entry
-        if (isMhGmh(r.MH)) continue;
+        if (selGm.size > 0 && !selGm.has(r.GM)) continue;
+        if (selSeller.size > 0 && !selSeller.has(r.SellerName)) continue;
+        if (selMh.size > 0 && !selMh.has(r.MH)) continue;
+        if (selHub.size > 0 && !selHub.has(r.HubName)) continue;
+        if (selWm.size > 0 && !selWm.has(r.WM)) continue;
+        if (selBagId.size > 0 && !selBagId.has(r.BagId)) continue;
+        if (selZone.size > 0 && !selZone.has(r.Zone)) continue;
+        if (selRm.size > 0 && !selRm.has(r.RM)) continue;
+        if (selAm.size > 0 && !selAm.has(r.AM)) continue;
 
-        // Guard against any status outside dispatched_to_mh and received_at_mh
-        if (!isStatusAllowed(r.Status)) continue;
+        if (rcaMatch && !rcaMatch(r.RcaKey)) continue;
 
-        if (selectedRcaFilter !== 'ALL' && !RCA_MATCH[selectedRcaFilter](r.RcaKey)) continue;
-
-        if (selGm.length > 0 && !selGm.includes(r.GM)) continue;
-        if (selSeller.length > 0 && !selSeller.includes(r.SellerName)) continue;
-        if (selMh.length > 0 && !selMh.includes(r.MH)) continue;
-        if (selHub.length > 0 && !selHub.includes(r.HubName)) continue;
-        if (selWm.length > 0 && !selWm.includes(r.WM)) continue;
-        if (selBagId.length > 0 && !selBagId.includes(r.BagId)) continue;
-        if (selZone.length > 0 && !selZone.includes(r.Zone)) continue;
-        if (selRm.length > 0 && !selRm.includes(r.RM)) continue;
-        if (selAm.length > 0 && !selAm.includes(r.AM)) continue;
-
-        if (selectedLobFilter !== 'ALL') {
+        if (lobFilter !== 'all') {
           const rLob = (r.LOB || '').toLowerCase();
-          if (selectedLobFilter === 'APM') {
+          if (lobFilter === 'apm') {
             if (rLob !== 'apm' && rLob !== 'lma') continue;
-          } else if (rLob !== selectedLobFilter.toLowerCase()) continue;
+          } else if (rLob !== lobFilter) continue;
         }
 
         const rd = r.ParsedDate;
         if (rd) {
-          if (selWk.length > 0 && !selWk.includes(r.Week)) continue;
-          if (selMo.length > 0 && !selMo.includes(r.Month)) continue;
+          if (selWk.size > 0 && !selWk.has(r.Week)) continue;
+          if (selMo.size > 0 && !selMo.has(r.Month)) continue;
           if (df && rd < df) continue;
           if (dt && rd > dt) continue;
-        } else if (selWk.length > 0 || selMo.length > 0 || df || dt) continue;
+        } else if (selWk.size > 0 || selMo.size > 0 || df || dt) continue;
 
-        if (search && 
-            !(r.ShipmentId || '').toLowerCase().includes(search) && 
-            !(r.CasperId || '').toLowerCase().includes(search) && 
-            !(r.BagId || '').toLowerCase().includes(search) && 
-            !(r.WM || '').toLowerCase().includes(search) && 
+        if (search &&
+            !(r.ShipmentId || '').toLowerCase().includes(search) &&
+            !(r.CasperId || '').toLowerCase().includes(search) &&
+            !(r.BagId || '').toLowerCase().includes(search) &&
+            !(r.WM || '').toLowerCase().includes(search) &&
             !(r.HubName || '').toLowerCase().includes(search) &&
             !(r.PartnerName || '').toLowerCase().includes(search) &&
             !(r.SellerName || '').toLowerCase().includes(search)) {
@@ -1428,15 +1463,24 @@
       return res;
     }
 
+    // Aggregated rows have no Bag ID. When a Bag ID is selected, every view switches to the
+    // shipment-level detail rows (last N days); the Bag ID options themselves always come from detail.
+    function getFilteredDataExcluding(excludedFilterId) {
+      if (excludedFilterId === 'filter-bagid') return filterRows(detailData, excludedFilterId);
+      const useDetail = selectedFilters['filter-bagid'].length > 0;
+      return filterRows(useDetail ? detailData : masterData, excludedFilterId);
+    }
+
     function getAllDatesDesc() {
       const set = new Set();
-      getFilteredDataExcluding(null).forEach(r => { if (r.Date) set.add(r.Date); });
+      filteredData.forEach(r => { if (r.Date) set.add(r.Date); });
       return Array.from(set).sort((a, b) => (parseDateStrFast(b) || 0) - (parseDateStrFast(a) || 0));
     }
 
     function applyFilters(rebuildOptions = true) {
       if (rebuildOptions) updateDynamicFilterOptions();
       filteredData = getFilteredDataExcluding(null);
+      filteredDetail = selectedFilters['filter-bagid'].length > 0 ? filteredData : filterRows(detailData, null);
       updateKPIs();
       if (currentTab === 'matrix') renderPHWMAgingMatrix();
       else if (currentTab === 'overview') renderCharts();
@@ -1446,7 +1490,7 @@
     }
 
     function updateKPIs() {
-      const tot = filteredData.length;
+      let tot = 0;
       
       const distinctDates = new Set();
       const hubMap = {};
@@ -1454,15 +1498,16 @@
 
       for (let i = 0; i < filteredData.length; i++) {
         const r = filteredData[i];
+        tot += r.Count;
         if (r.Date) distinctDates.add(r.Date);
 
         if (!isInvalid(r.HubName)) {
-          hubMap[r.HubName] = (hubMap[r.HubName] || 0) + 1;
+          hubMap[r.HubName] = (hubMap[r.HubName] || 0) + r.Count;
         }
 
         // Exclude unassigned GM from the Top GM KPI calculation
         if (!isInvalid(r.GM) && r.GM.trim().toLowerCase() !== 'unassigned gm' && r.GM.trim().toLowerCase() !== 'unassigned') {
-          gmMap[r.GM] = (gmMap[r.GM] || 0) + 1;
+          gmMap[r.GM] = (gmMap[r.GM] || 0) + r.Count;
         }
       }
 
@@ -1519,7 +1564,7 @@
       const dailyMap = {};
       for (let i = 0; i < filteredData.length; i++) {
         const r = filteredData[i];
-        if (r.Date) dailyMap[r.Date] = (dailyMap[r.Date] || 0) + 1;
+        if (r.Date) dailyMap[r.Date] = (dailyMap[r.Date] || 0) + r.Count;
       }
       getAllDatesDesc().forEach(d => { if (!(d in dailyMap)) dailyMap[d] = 0; });
       let sortedDates = Object.keys(dailyMap).sort((a, b) => (parseDateStrFast(b) || 0) - (parseDateStrFast(a) || 0));
@@ -1540,7 +1585,7 @@
       const zoneMap = {};
       for (let i = 0; i < filteredData.length; i++) {
         const r = filteredData[i];
-        if (!isInvalid(r.Zone)) zoneMap[r.Zone] = (zoneMap[r.Zone] || 0) + 1;
+        if (!isInvalid(r.Zone)) zoneMap[r.Zone] = (zoneMap[r.Zone] || 0) + r.Count;
       }
       const sortedZones = Object.entries(zoneMap).sort((a, b) => b[1] - a[1]);
       createChart('chart-zone', 'pie', {
@@ -1553,7 +1598,7 @@
       for (let i = 0; i < filteredData.length; i++) {
         const r = filteredData[i];
         if (!isInvalid(r.GM) && !isFilteredOutLabel(r.GM, ['unassigned gm', 'unassigned'])) {
-          gmMap[r.GM] = (gmMap[r.GM] || 0) + 1;
+          gmMap[r.GM] = (gmMap[r.GM] || 0) + r.Count;
         }
       }
       const topGMs = Object.entries(gmMap).sort((a, b) => b[1] - a[1]).slice(0, 10);
@@ -1567,7 +1612,7 @@
       for (let i = 0; i < filteredData.length; i++) {
         const r = filteredData[i];
         if (!isInvalid(r.WM) && !isFilteredOutLabel(r.WM, ['unassigned wm / fe', 'unassigned wm', 'unassigned fe', 'unassigned'])) {
-          wmMap[r.WM] = (wmMap[r.WM] || 0) + 1;
+          wmMap[r.WM] = (wmMap[r.WM] || 0) + r.Count;
         }
       }
       const topWMs = Object.entries(wmMap).sort((a, b) => b[1] - a[1]).slice(0, 10);
@@ -1580,7 +1625,7 @@
       const phMap = {};
       for (let i = 0; i < filteredData.length; i++) {
         const r = filteredData[i];
-        if (!isInvalid(r.HubName)) phMap[r.HubName] = (phMap[r.HubName] || 0) + 1;
+        if (!isInvalid(r.HubName)) phMap[r.HubName] = (phMap[r.HubName] || 0) + r.Count;
       }
       const topPHs = Object.entries(phMap).sort((a, b) => b[1] - a[1]).slice(0, 8);
       createChart('chart-ph-bar', 'bar', {
@@ -1592,7 +1637,7 @@
       const mhMap = {};
       for (let i = 0; i < filteredData.length; i++) {
         const r = filteredData[i];
-        if (!isInvalid(r.MH) && !isMhGmh(r.MH)) mhMap[r.MH] = (mhMap[r.MH] || 0) + 1;
+        if (!isInvalid(r.MH) && !isMhGmh(r.MH)) mhMap[r.MH] = (mhMap[r.MH] || 0) + r.Count;
       }
       const topMH = Object.entries(mhMap).sort((a, b) => b[1] - a[1]).slice(0, 8);
       createChart('chart-top-mh', 'bar', {
@@ -1604,7 +1649,7 @@
       const sellerMap = {};
       for (let i = 0; i < filteredData.length; i++) {
         const r = filteredData[i];
-        if (!isInvalid(r.SellerName)) sellerMap[r.SellerName] = (sellerMap[r.SellerName] || 0) + 1;
+        if (!isInvalid(r.SellerName)) sellerMap[r.SellerName] = (sellerMap[r.SellerName] || 0) + r.Count;
       }
       const topSellers = Object.entries(sellerMap).sort((a, b) => b[1] - a[1]).slice(0, 10);
       createChart('chart-seller-column', 'bar', {
@@ -1618,7 +1663,7 @@
         const r = filteredData[i];
         const norm = r.PartnerName || 'Direct / In-house';
         if (!isFilteredOutLabel(norm, ['direct / in-house', 'direct/inhouse', 'unassigned'])) {
-          partnerMap[norm] = (partnerMap[norm] || 0) + 1;
+          partnerMap[norm] = (partnerMap[norm] || 0) + r.Count;
         }
       }
 
@@ -1637,8 +1682,8 @@
 
       // 9. Bag ID Wise Volume (Filters out unassigned WM from hover tooltip)
       const bagMap = {};
-      for (let i = 0; i < filteredData.length; i++) {
-        const r = filteredData[i];
+      for (let i = 0; i < filteredDetail.length; i++) {
+        const r = filteredDetail[i];
         const bag = r.BagId || 'No Bag ID';
         if (isInvalid(bag)) continue;
         if (!bagMap[bag]) {
@@ -1753,17 +1798,19 @@
         const wm = r.WM || 'Unassigned WM / FE';
         const d = r.Date || 'No Date';
 
+        const c = r.Count;
+
         if (!hierarchy[z]) hierarchy[z] = { grandTotal: 0, dates: {}, phs: {} };
-        hierarchy[z].grandTotal++;
-        hierarchy[z].dates[d] = (hierarchy[z].dates[d] || 0) + 1;
+        hierarchy[z].grandTotal += c;
+        hierarchy[z].dates[d] = (hierarchy[z].dates[d] || 0) + c;
 
         if (!hierarchy[z].phs[ph]) hierarchy[z].phs[ph] = { grandTotal: 0, dates: {}, wms: {} };
-        hierarchy[z].phs[ph].grandTotal++;
-        hierarchy[z].phs[ph].dates[d] = (hierarchy[z].phs[ph].dates[d] || 0) + 1;
+        hierarchy[z].phs[ph].grandTotal += c;
+        hierarchy[z].phs[ph].dates[d] = (hierarchy[z].phs[ph].dates[d] || 0) + c;
 
         if (!hierarchy[z].phs[ph].wms[wm]) hierarchy[z].phs[ph].wms[wm] = { grandTotal: 0, dates: {} };
-        hierarchy[z].phs[ph].wms[wm].grandTotal++;
-        hierarchy[z].phs[ph].wms[wm].dates[d] = (hierarchy[z].phs[ph].dates[d] || 0) + 1;
+        hierarchy[z].phs[ph].wms[wm].grandTotal += c;
+        hierarchy[z].phs[ph].wms[wm].dates[d] = (hierarchy[z].phs[ph].wms[wm].dates[d] || 0) + c;
       }
 
       const dates = getAllDatesDesc();
@@ -1805,7 +1852,9 @@
     }
 
     function renderSummaryTables() {
-      const tot = filteredData.length || 1;
+      let tot = 0;
+      for (let i = 0; i < filteredData.length; i++) tot += filteredData[i].Count;
+      tot = tot || 1;
       populateSummaryTable('tbl-zone-body', 'Zone', tot);
       populateSummaryTable('tbl-seller-body', 'SellerName', tot);
       populateSummaryTable('tbl-gm-body', 'GM', tot);
@@ -1818,7 +1867,7 @@
       for (let i = 0; i < filteredData.length; i++) {
         const k = filteredData[i][fieldKey];
         if (isInvalid(k)) continue;
-        map[k] = (map[k] || 0) + 1;
+        map[k] = (map[k] || 0) + filteredData[i].Count;
       }
       let html = '';
       Object.entries(map).sort((a, b) => b[1] - a[1]).forEach(([key, count]) => {
@@ -1829,15 +1878,15 @@
 
     function renderShipmentsTable() {
       const tbody = document.getElementById('shipments-tbody');
-      const tot = filteredData.length, pages = Math.ceil(tot / pageSize) || 1;
+      const tot = filteredDetail.length, pages = Math.ceil(tot / pageSize) || 1;
       currentPage = Math.min(currentPage, pages);
-      document.getElementById('table-record-count').textContent = `Showing ${tot ? (currentPage - 1) * pageSize + 1 : 0} to ${Math.min(currentPage * pageSize, tot)} of ${tot.toLocaleString()} shipments`;
+      document.getElementById('table-record-count').textContent = `Showing ${tot ? (currentPage - 1) * pageSize + 1 : 0} to ${Math.min(currentPage * pageSize, tot)} of ${tot.toLocaleString()} shipments${detailInfo ? ` (${detailInfo.from} to ${detailInfo.to})` : ''}`;
       document.getElementById('page-indicator').textContent = `Page ${currentPage} of ${pages}`;
 
       const start = (currentPage - 1) * pageSize;
       let html = '';
       for (let i = start; i < Math.min(start + pageSize, tot); i++) {
-        const r = filteredData[i];
+        const r = filteredDetail[i];
         html += `<tr class="hover:bg-slate-50 dark:hover:bg-slate-700">
           <td class="p-3">${r.Date || '-'}</td>
           <td class="p-3 font-mono text-indigo-600 font-semibold">${r.ShipmentId || '-'}</td>
@@ -1889,7 +1938,7 @@
       setPresetDate('all');
     }
 
-    function exportFilteredCSV() { downloadBlob(Papa.unparse(filteredData), `BRSNR_Export_${new Date().toISOString().split('T')[0]}.csv`); }
+    function exportFilteredCSV() { downloadBlob(Papa.unparse(filteredDetail.map(({ ParsedDate, ts, Month, Week, RcaKey, Count, ...row }) => row)), `BRSNR_Export_${new Date().toISOString().split('T')[0]}.csv`); }
 
     function exportHierarchicalAgingCSV(tableId, filenamePrefix) {
       const hierarchy = {};
@@ -1898,8 +1947,8 @@
         if (!hierarchy[z]) hierarchy[z] = { phs: {} };
         if (!hierarchy[z].phs[ph]) hierarchy[z].phs[ph] = { wms: {} };
         if (!hierarchy[z].phs[ph].wms[wm]) hierarchy[z].phs[ph].wms[wm] = { grandTotal: 0, dates: {} };
-        hierarchy[z].phs[ph].wms[wm].grandTotal++;
-        hierarchy[z].phs[ph].wms[wm].dates[d] = (hierarchy[z].phs[ph].dates[d] || 0) + 1;
+        hierarchy[z].phs[ph].wms[wm].grandTotal += r.Count;
+        hierarchy[z].phs[ph].wms[wm].dates[d] = (hierarchy[z].phs[ph].wms[wm].dates[d] || 0) + r.Count;
       });
 
       const dates = getAllDatesDesc();
