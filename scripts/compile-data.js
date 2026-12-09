@@ -127,11 +127,10 @@ async function run() {
               PartnerName: cleanVal(row['Partner Name'] || row['Partner'] || row['partner_name'] || row['partner'], 'None'),
               CasperId: cleanVal(row['casper_id'] || row['casper id'] || row['Casper_id'] || row['Casper id'] || row['CasperId'], 'None')
             });
-          }
+  }
+        }
       }
     });
-  });
-
   // One JSON per month
   const manifest = [];
   Object.keys(monthlyRecords).sort().forEach(monthKey => {
