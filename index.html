@@ -1288,8 +1288,8 @@
         return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
       };
 
-      const row1 = `<th class="xl-h">Date</th>` + recentDates.map(d => `<th class="xl-h">${fmtDate(d)}</th>`).join('');
-      const row2 = `<th class="xl-h">GM</th>` + recentDates.map(() => `<th class="xl-h">BRSNR</th>`).join('');
+      const row1 = `<th class="xl-h">Date</th>` + recentDates.map(d => `<th class="xl-h" colspan="2">${fmtDate(d)}</th>`).join('');
+      const row2 = `<th class="xl-h">GM</th>` + recentDates.map(() => `<th class="xl-h">BRSNR</th><th class="xl-h">Missort</th>`).join('');
       [countHeaderRow, pctHeaderRow].forEach(row => {
         row.className = '';
         row.innerHTML = row1;
@@ -1304,13 +1304,17 @@
       });
       [countTbody, pctTbody].forEach(tb => { tb.className = ''; });
 
-      const gmBrsnrCounts = {};
+      // gm -> date -> { B: brsnr, M: missort }
+      const gmCounts = {};
       masterData.forEach(r => {
         let gm = r.GM;
         if (isInvalid(gm) || !r.Date) return;
         if (gm.toLowerCase() === 'somnath g') gm = 'Somnath Ghosh';
-        const c = gmBrsnrCounts[gm] || (gmBrsnrCounts[gm] = {});
-        c[r.Date] = (c[r.Date] || 0) + r.Count;
+        const isB = RCA_MATCH.BRSNR(r.RcaKey), isM = RCA_MATCH.Missort(r.RcaKey);
+        if (!isB && !isM) return;
+        const c = gmCounts[gm] || (gmCounts[gm] = {});
+        const e = c[r.Date] || (c[r.Date] = { B: 0, M: 0 });
+        if (isB) e.B += r.Count; else e.M += r.Count;
       });
 
       const normalizedGmShipments = {};
@@ -1323,7 +1327,7 @@
         });
       });
 
-      const allGms = Array.from(new Set([...Object.keys(gmBrsnrCounts), ...Object.keys(normalizedGmShipments)]))
+      const allGms = Array.from(new Set([...Object.keys(gmCounts), ...Object.keys(normalizedGmShipments)]))
         .filter(gm => !EXCLUDED_GMS.includes(gm.trim().toLowerCase()))
         .sort();
 
@@ -1344,17 +1348,17 @@
 
       let countBodyHtml = '', pctBodyHtml = '';
       const grand = {};
-      recentDates.forEach(d => { grand[d] = { B: 0, den: 0 }; });
+      recentDates.forEach(d => { grand[d] = { B: 0, M: 0, den: 0 }; });
 
       allGms.forEach(gm => {
         let cRow = `<tr>${nameTd(gm)}`, pRow = cRow;
         recentDates.forEach(date => {
-          const b = (gmBrsnrCounts[gm] && gmBrsnrCounts[gm][date]) || 0;
+          const e = (gmCounts[gm] && gmCounts[gm][date]) || { B: 0, M: 0 };
           const prev = getPrevDateStr(date);
           const den = (prev && normalizedGmShipments[gm] && normalizedGmShipments[gm][prev]) || 0;
-          cRow += cntCell(b);
-          pRow += pctCell(b, den);
-          grand[date].B += b; grand[date].den += den;
+          cRow += cntCell(e.B) + cntCell(e.M);
+          pRow += pctCell(e.B, den) + pctCell(e.M, den);
+          grand[date].B += e.B; grand[date].M += e.M; grand[date].den += den;
         });
         countBodyHtml += cRow + '</tr>';
         pctBodyHtml += pRow + '</tr>';
@@ -1364,9 +1368,8 @@
       let gtC = `<tr>${gtName}`, gtP = `<tr>${gtName}`;
       recentDates.forEach(d => {
         const g = grand[d];
-        const pB = g.den > 0 ? (g.B / g.den) * 100 : 0;
-        gtC += `<td class="xl-h">${g.B.toLocaleString()}</td>`;
-        gtP += `<td class="${pB > 0.12 ? 'xl-bad' : 'xl-good'}">${pB.toFixed(2)}%</td>`;
+        gtC += `<td class="xl-h">${g.B.toLocaleString()}</td><td class="xl-h">${g.M.toLocaleString()}</td>`;
+        gtP += pctCell(g.B, g.den) + pctCell(g.M, g.den);
       });
       countBodyHtml += gtC + '</tr>';
       pctBodyHtml += gtP + '</tr>';
