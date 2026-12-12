@@ -13,7 +13,7 @@
       darkMode: 'class',
       theme: { extend: { colors: {
         // neutrals: warm parchment (light) -> midnight indigo (dark)
-        slate: { 50:'#faf7f2',100:'#f3eee4',200:'#e6dfd0',300:'#d3c9b4',400:'#9a93b8',500:'#756f98',600:'#57517d',700:'#2f2858',800:'#1a1536',900:'#0f0b22',950:'#080616' },
+        slate: { 50:'#ffffff',100:'#f3f4f6',200:'#e5e7eb',300:'#d1d5db',400:'#9a93b8',500:'#756f98',600:'#57517d',700:'#2f2858',800:'#1a1536',900:'#0f0b22',950:'#080616' },
         // accent: mystery violet
         indigo: { 50:'#f4effd',100:'#e6dbfa',200:'#d0bcf5',300:'#b391ee',400:'#9566e2',500:'#7c45d3',600:'#6a31b8',700:'#57268f',800:'#45206f',900:'#341a55',950:'#1f0f38' }
       } } }
@@ -67,9 +67,9 @@
     .xl-table td.xl-good { background: #b7e1cd; }
 
     /* ===== Mystery theme: where did the shipments vanish? ===== */
-    html body { background-image: radial-gradient(900px 420px at 12% -8%, rgba(124,69,211,.16), transparent 60%), radial-gradient(800px 380px at 92% 0%, rgba(245,158,11,.14), transparent 60%); background-attachment: fixed; }
-    .dark body { background-image: radial-gradient(900px 440px at 12% -8%, rgba(124,69,211,.32), transparent 60%), radial-gradient(800px 380px at 92% 0%, rgba(245,158,11,.10), transparent 60%); }
-    ::-webkit-scrollbar-track { background: #f3eee4; } .dark ::-webkit-scrollbar-track { background: #0f0b22; }
+    html body { background-image: none; }
+    .dark body { background-image: radial-gradient(900px 440px at 12% -8%, rgba(124,69,211,.32), transparent 60%), radial-gradient(800px 380px at 92% 0%, rgba(20,184,166,.10), transparent 60%); background-attachment: fixed; }
+    ::-webkit-scrollbar-track { background: #f1f5f9; } .dark ::-webkit-scrollbar-track { background: #0f0b22; }
     ::-webkit-scrollbar-thumb { background: #b391ee; } .dark ::-webkit-scrollbar-thumb { background: #57268f; }
     .xl-table .xl-h { background: #e6dbfa; }
     .xl-table td.xl-bad { background: #fecdd3; } .xl-table td.xl-good { background: #bbf7d0; }
@@ -80,58 +80,23 @@
     #tab-matrix, #tab-overview, #tab-gmview, #tab-tables, #tab-table { animation: bs-fadeup .45s ease both; }
     .grid > div:hover { box-shadow: 0 8px 28px rgba(124,69,211,.18); }
 
-    /* scene */
-    #bscene-wrap { background: linear-gradient(120deg,#f4effd 0%,#fff7e6 100%); border:1px solid #e6dbfa; border-radius:.75rem; box-shadow:0 1px 2px rgba(0,0,0,.05); overflow:hidden; padding:.75rem 1rem .5rem; }
-    .dark #bscene-wrap { background: linear-gradient(120deg,#1a1536 0%,#2a1d54 100%); border-color:#2f2858; }
-    #bscene { width:100%; height:auto; display:block; overflow:visible; }
+    /* scene (compact strip) */
+    #bscene-wrap { background: #ffffff; border:1px solid #e5e7eb; border-radius:.75rem; box-shadow:0 1px 2px rgba(0,0,0,.05); overflow:hidden; padding:.5rem .9rem .35rem; }
+    .dark #bscene-wrap { background: linear-gradient(120deg,#1a1536 0%,#1e2a52 100%); border-color:#2f2858; }
+    #bscene { width:100%; height:auto; display:block; overflow:visible; max-height:100px; }
     #bscene text { font-family: Inter, sans-serif; }
-    #bscene .floor { fill:#e6dbfa; } .dark #bscene .floor { fill:#2f2858; }
-    #bscene .cage { fill:rgba(124,69,211,.06); stroke:#6a31b8; stroke-width:2.2; } .dark #bscene .cage { stroke:#b391ee; fill:rgba(179,145,238,.08); }
-    #bscene .bar { stroke:#9566e2; stroke-width:1.2; opacity:.7; } .dark #bscene .bar { stroke:#b391ee; }
-    #bscene .lbl { fill:#57517d; font-size:12px; font-weight:800; } .dark #bscene .lbl { fill:#d0bcf5; }
-    #bscene .lbl-ok { fill:#15803d; } .dark #bscene .lbl-ok { fill:#4ade80; }
-    #bscene .lbl-q { fill:#b45309; } .dark #bscene .lbl-q { fill:#fbbf24; }
-    #bscene .big { fill:#6a31b8; font-size:25px; font-weight:800; font-style:italic; } .dark #bscene .big { fill:#e9d5ff; }
-    #bscene .slot { fill:rgba(245,158,11,.10); stroke:#d97706; stroke-width:2; stroke-dasharray:4 3; animation: bs-blink 1.6s ease-in-out infinite; }
-    #bscene .q { fill:#d97706; font-size:18px; font-weight:900; animation: bs-blink 1.6s ease-in-out infinite; }
+    #bscene .floor { fill:#e5e7eb; } .dark #bscene .floor { fill:#2f2858; }
+    #bscene .cage { fill:rgba(124,69,211,.08); stroke:#6a31b8; stroke-width:2; } .dark #bscene .cage { stroke:#b391ee; fill:rgba(179,145,238,.1); }
+    #bscene .bar { stroke:#9566e2; stroke-width:1; opacity:.7; } .dark #bscene .bar { stroke:#b391ee; }
+    #bscene .st { fill:#756f98; font-size:9.5px; font-weight:700; letter-spacing:.04em; } .dark #bscene .st { fill:#a79fd0; }
+    #bscene .bad { fill:#e11d48; font-size:10.5px; font-weight:800; } .dark #bscene .bad { fill:#fb7185; }
+    #bscene .good { fill:#15803d; font-size:10.5px; font-weight:800; } .dark #bscene .good { fill:#4ade80; }
+    #bscene .tag { font-size:9px; font-weight:900; }
+    #bscene .blink { animation: bs-blink 1.4s ease-in-out infinite; }
     #bscene .warn { transform-box: fill-box; transform-origin:center; animation: bs-pulse 1.3s ease-in-out infinite; }
-    #bscene .spark { fill:#f59e0b; transform-box: fill-box; transform-origin:center; animation: bs-twinkle 9s ease-in-out infinite; opacity:0; }
-    #bscene .dust { fill:#c4a6ff; opacity:0; transform-box: fill-box; transform-origin:center; animation: bs-dust 9s ease-out infinite; }
-    #bscene .qf { fill:#7c45d3; font-weight:900; opacity:0; animation: bs-qfloat 9s ease-out infinite; } .dark #bscene .qf { fill:#d8b4fe; }
     @keyframes bs-pulse { 0%,100% { transform:scale(1); opacity:1 } 50% { transform:scale(1.15); opacity:.7 } }
     @keyframes bs-blink { 0%,100% { opacity:1 } 50% { opacity:.3 } }
-    @keyframes bs-twinkle { 0%,40% { transform:scale(.2); opacity:0 } 47% { transform:scale(1.2) rotate(45deg); opacity:1 } 60%,100% { transform:scale(.2) rotate(90deg); opacity:0 } }
-    @keyframes bs-dust { 0%,41% { transform:scale(.2); opacity:0 } 48% { opacity:.8 } 64%,100% { transform:scale(2.6) translateY(-14px); opacity:0 } }
-    @keyframes bs-qfloat { 0%,46% { opacity:0; transform:translateY(8px) } 56% { opacity:1 } 70%,100% { opacity:0; transform:translateY(-28px) } }
-    /* bags: lift out of the container, glide towards the tempo; some land, some vanish mid-way */
-    .bs-mv { transform-box: fill-box; transform-origin:center; opacity:0; }
-    .bs-land { animation: bs-land 9s ease-in-out infinite; }
-    .bs-gone { animation: bs-gone 9s ease-in-out infinite; }
-    @keyframes bs-land {
-      0%   { transform:translate(0,0); opacity:1 }
-      14%  { transform:translate(0,0); opacity:1 }
-      26%  { transform:translate(0,-34px); opacity:1 }
-      52%  { transform:translate(calc(var(--dx) * .55),-62px); opacity:1 }
-      72%  { transform:translate(var(--dx),var(--dy)) scale(.85); opacity:1 }
-      90%  { transform:translate(var(--dx),var(--dy)) scale(.85); opacity:1 }
-      96%  { transform:translate(var(--dx),var(--dy)) scale(.85); opacity:0 }
-      97%  { transform:translate(0,0); opacity:0 }
-      100% { transform:translate(0,0); opacity:1 }
-    }
-    @keyframes bs-gone {
-      0%   { transform:translate(0,0); opacity:1 }
-      14%  { transform:translate(0,0); opacity:1 }
-      26%  { transform:translate(0,-34px); opacity:1 }
-      40%  { transform:translate(calc(var(--dx) * .5),-62px) scale(1); opacity:1 }
-      52%  { transform:translate(calc(var(--dx) * .58),-70px) scale(.25) rotate(40deg); opacity:0; filter:blur(2px) }
-      96%  { transform:translate(calc(var(--dx) * .58),-70px) scale(.25); opacity:0 }
-      97%  { transform:translate(0,0); opacity:0 }
-      100% { transform:translate(0,0); opacity:1 }
-    }
-    .bs-bump { animation: bs-bump .5s ease-in-out infinite; transform-box: fill-box; }
-    @keyframes bs-bump { 50% { transform:translateY(-1.2px) } }
-    .bs-path { fill:none; stroke:#9566e2; stroke-width:1.6; stroke-dasharray:2 7; opacity:.55; }
-    @media (prefers-reduced-motion: reduce) { #bscene *, main > section { animation:none !important; } .bs-mv { opacity:1 } }
+    @media (prefers-reduced-motion: reduce) { #bscene *, main > section { animation:none !important; } }
 
     /* ===== Animated UI layer: shipments appearing / vanishing everywhere ===== */
     header, main { position: relative; z-index: 1; }
@@ -140,8 +105,8 @@
     .bs-inl { display:inline-block; width:34px; height:26px; vertical-align:middle; margin-left:6px; }
     .mv-bag { transform-box:fill-box; transform-origin:center; animation: mv-bag 3.4s ease-in-out infinite; }
     .mv-q { fill:#7c45d3; font-weight:900; opacity:0; animation: mv-q 3.4s ease-in-out infinite; } .dark .mv-q { fill:#d8b4fe; }
-    .mv-sp { fill:#f59e0b; transform-box:fill-box; transform-origin:center; opacity:0; animation: mv-sp 3.4s ease-in-out infinite; }
-    .mv-dash { fill:rgba(245,158,11,.1); stroke:#d97706; stroke-width:1.6; stroke-dasharray:3 3; animation: bs-blink 1.6s ease-in-out infinite; }
+    .mv-sp { fill:#22d3ee; transform-box:fill-box; transform-origin:center; opacity:0; animation: mv-sp 3.4s ease-in-out infinite; }
+    .mv-dash { fill:rgba(251,113,133,.1); stroke:#fb7185; stroke-width:1.6; stroke-dasharray:3 3; animation: bs-blink 1.6s ease-in-out infinite; }
     @keyframes mv-bag { 0% { opacity:0; transform:translateY(6px) scale(.7) } 14% { opacity:1; transform:none } 46% { opacity:1; transform:none } 72% { opacity:0; transform:translateY(-9px) scale(.35) rotate(28deg); filter:blur(1px) } 100% { opacity:0 } }
     @keyframes mv-q { 0%,52% { opacity:0; transform:translateY(4px) } 66% { opacity:1; transform:translateY(-2px) } 92%,100% { opacity:0; transform:translateY(-8px) } }
     @keyframes mv-sp { 0%,50% { opacity:0; transform:scale(.2) } 62% { opacity:1; transform:scale(1.2) rotate(45deg) } 80%,100% { opacity:0; transform:scale(.2) rotate(90deg) } }
@@ -238,55 +203,12 @@
   <!-- MAIN CONTAINER -->
   <main id="view-past-analytics" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
 
-    <!-- BRSNR ANIMATED SCENE: bags in a container are loaded into a tempo, but some vanish in between -->
-    <section id="bscene-wrap">
-      <svg id="bscene" viewBox="0 0 1200 150" role="img" aria-label="Animation: bags in a container are loaded into a tempo, but some vanish on the way">
-        <defs>
-          <g id="bs-bag"><path d="M2 24 C-1 14 3 6 9 4 L19 4 C25 6 29 14 26 24 Z" fill="#c2670c" stroke="#78350f" stroke-width="1.1"/><path d="M9 4 C11 0 13 -1 14 -1 C15 -1 17 0 19 4" fill="#e08a1e" stroke="#78350f" stroke-width="1"/><rect x="8" y="12" width="12" height="7" rx="1.5" fill="#fef3c7" stroke="#78350f" stroke-width=".8"/></g>
-          <g id="bs-warn"><path d="M0 -15 L15 11 H-15 Z" fill="#facc15" stroke="#92400e" stroke-width="2" stroke-linejoin="round"/><rect x="-1.7" y="-7" width="3.4" height="11" rx="1.5" fill="#111827"/><circle cx="0" cy="7.5" r="1.9" fill="#111827"/></g>
-          <path id="bs-star" d="M0 -9 L2.2 -2.2 L9 0 L2.2 2.2 L0 9 L-2.2 2.2 L-9 0 L-2.2 -2.2 Z"/>
-        </defs>
-        <rect class="floor" x="0" y="128" width="1200" height="14" rx="4"/>
-        <path class="bs-path" d="M120 78 C260 -4 520 -4 650 74"/>
-
-        <!-- container (roll cage) full of bags -->
-        <text class="lbl" x="122" y="140" text-anchor="middle" style="font-size:10.5px">Container: 5 bags</text>
-        <rect class="cage" x="36" y="40" width="172" height="82" rx="4"/>
-        <line class="bar" x1="56" x2="56" y1="42" y2="120"/><line class="bar" x1="80" x2="80" y1="42" y2="120"/><line class="bar" x1="104" x2="104" y1="42" y2="120"/><line class="bar" x1="128" x2="128" y1="42" y2="120"/><line class="bar" x1="152" x2="152" y1="42" y2="120"/><line class="bar" x1="176" x2="176" y1="42" y2="120"/><line class="bar" x1="200" x2="200" y1="42" y2="120"/>
-        <line x1="36" x2="208" y1="122" y2="122" stroke="#6a31b8" stroke-width="3"/>
-        <circle cx="52" cy="130" r="6" fill="#57517d"/><circle cx="192" cy="130" r="6" fill="#57517d"/>
-        <g transform="translate(52,82)"><g class="bs-mv bs-land" style="--dx:575px;--dy:-8px;animation-delay:0s"><use href="#bs-bag"/></g></g>
-        <g transform="translate(84,82)"><g class="bs-mv bs-gone" style="--dx:620px;--dy:-8px;animation-delay:0.35s"><use href="#bs-bag"/></g></g>
-        <g transform="translate(116,82)"><g class="bs-mv bs-land" style="--dx:537px;--dy:-8px;animation-delay:0.7s"><use href="#bs-bag"/></g></g>
-        <g transform="translate(68,52)"><g class="bs-mv bs-gone" style="--dx:662px;--dy:22px;animation-delay:1.05s"><use href="#bs-bag"/></g></g>
-        <g transform="translate(100,52)"><g class="bs-mv bs-land" style="--dx:579px;--dy:22px;animation-delay:1.4s"><use href="#bs-bag"/></g></g>
-
-        <!-- vanishing zone -->
-        <circle class="dust" cx="430" cy="52" r="15" style="animation-delay:.35s"/><circle class="dust" cx="446" cy="44" r="10" style="animation-delay:.5s"/><circle class="dust" cx="416" cy="42" r="9" style="animation-delay:.65s"/>
-        <circle class="dust" cx="452" cy="50" r="15" style="animation-delay:1.05s"/><circle class="dust" cx="468" cy="42" r="10" style="animation-delay:1.2s"/>
-        <use class="spark" href="#bs-star" x="432" y="44" style="animation-delay:.35s"/><use class="spark" href="#bs-star" x="412" y="58" style="animation-delay:.6s"/><use class="spark" href="#bs-star" x="452" y="40" style="animation-delay:1.05s"/><use class="spark" href="#bs-star" x="470" y="58" style="animation-delay:1.3s"/>
-        <text class="qf" x="428" y="46" style="font-size:24px;animation-delay:.4s">?</text><text class="qf" x="452" y="48" style="font-size:20px;animation-delay:1.1s">?</text><text class="qf" x="410" y="52" style="font-size:15px;animation-delay:.7s">?</text>
-        <g class="warn"><use href="#bs-warn" x="442" y="104"/></g>
-
-        <!-- tempo -->
-        <text class="lbl lbl-q" x="700" y="140" text-anchor="middle" style="font-size:10.5px">Tempo: only 3 of 5 bags received</text>
-        <g class="bs-bump">
-          <rect x="618" y="108" width="134" height="12" rx="2" fill="#f5b800" stroke="#7c5b00" stroke-width="1.2"/>
-          <path d="M618 108 V78 M752 108 V78" stroke="#7c5b00" stroke-width="2.4"/>
-          <path d="M752 118 H800 V96 L784 80 H752 Z" fill="#f5b800" stroke="#7c5b00" stroke-width="1.2" stroke-linejoin="round"/>
-          <path d="M758 84 H781 L794 97 H758 Z" fill="#bfe3ff" stroke="#7c5b00" stroke-width=".8"/>
-          <circle cx="642" cy="124" r="7" fill="#111827"/><circle cx="782" cy="124" r="7" fill="#111827"/><circle cx="642" cy="124" r="2.5" fill="#9ca3af"/><circle cx="782" cy="124" r="2.5" fill="#9ca3af"/>
-          <rect class="slot" x="700" y="84" width="24" height="24" rx="3"/><text class="q" x="707" y="102">?</text>
-          <rect class="slot" x="726" y="84" width="24" height="24" rx="3" style="animation-delay:.4s"/><text class="q" x="733" y="102" style="animation-delay:.4s">?</text>
-        </g>
-
-        <text class="big" x="1000" y="78" text-anchor="middle">Where did the</text>
-        <text class="big" x="1000" y="108" text-anchor="middle">other bags go? 🤔</text>
-        <g class="warn" style="animation-delay:-.6s"><use href="#bs-warn" x="1160" y="40"/></g>
-      </svg>
-      <div id="bs-cap" class="flex flex-wrap items-center gap-x-5 gap-y-1 text-[12.5px] text-slate-600 dark:text-slate-300 pb-1">
-        <span>📦 Containers were loaded and bags dispatched, but <b id="bs-total" class="text-indigo-700 dark:text-amber-400">0</b> shipments inside them are yet to be accounted for.</span>
-        <span id="bs-note" class="text-slate-500 dark:text-slate-400">Kindly help us trace where they went 🙏</span>
+    <!-- BRSNR ANIMATED SCENE (built by buildScene() in JS) -->
+    <section id="bscene-wrap" data-mode="brsnr">
+      <svg id="bscene" viewBox="0 0 1200 90" role="img" aria-label="Animation of shipments, bag, container and tempo"></svg>
+      <div id="bs-cap" class="flex flex-wrap items-center gap-x-4 gap-y-0.5 text-[12px] text-slate-600 dark:text-slate-300 pb-0.5">
+        <span id="bs-line1"></span>
+        <span id="bs-line2" class="text-slate-500 dark:text-slate-400"></span>
       </div>
     </section>
 
@@ -950,6 +872,7 @@
     function setRcaToggle(val) {
       selectedRcaFilter = selectedRcaFilter === val ? 'ALL' : val;
       syncRcaButtons();
+      setSceneMode(selectedRcaFilter === 'Missort' ? 'missort' : 'brsnr');
       applyFilters(true);
     }
 
@@ -1090,8 +1013,9 @@
 
     document.addEventListener('DOMContentLoaded', () => {
       try { decorateUI(); } catch (e) { console.error(e); }
-      if (window.lucide) lucide.createIcons();
       try { if (localStorage.getItem('bs-anim') === 'off') toggleAnimations(false); } catch (e) {}
+      try { setSceneMode('brsnr'); } catch (e) { console.error(e); }
+      if (window.lucide) lucide.createIcons();
       loadRepositoryData();
 
       document.addEventListener('click', (e) => {
@@ -1105,7 +1029,7 @@
     // ===== Animated UI layer =====
     const BS_SVG = {
       bagPath: '<path d="M2 24 C-1 14 3 6 9 4 L19 4 C25 6 29 14 26 24 Z" fill="#c2670c" stroke="#78350f" stroke-width="1.1"/><path d="M9 4 C11 0 13 -1 14 -1 C15 -1 17 0 19 4" fill="#e08a1e" stroke="#78350f" stroke-width="1"/><rect x="8" y="12" width="12" height="7" rx="1.5" fill="#fef3c7" stroke="#78350f" stroke-width=".8"/>',
-      boxPath: '<rect x="0" y="0" width="22" height="20" rx="2" fill="#f2b766" stroke="#92541a" stroke-width="1"/><path d="M0 7h22M11 0v7" stroke="#92541a" stroke-width="1.2" fill="none"/>',
+      boxPath: '<rect x="0" y="0" width="22" height="20" rx="2" fill="#d9a066" stroke="#7a4a1b" stroke-width="1"/><path d="M0 7h22M11 0v7" stroke="#7a4a1b" stroke-width="1.2" fill="none"/>',
       star: '<path d="M0 -7 L1.8 -1.8 L7 0 L1.8 1.8 L0 7 L-1.8 1.8 L-7 0 L-1.8 -1.8 Z"/>'
     };
     // a bag that pops up, then vanishes in a puff, leaving a "?"
@@ -1116,7 +1040,7 @@
     }
     // a little tempo that bounces, with a spinning wheel
     function bsTempo() {
-      return `<svg viewBox="0 0 46 34"><g class="mv-tempo-wrap"><rect x="3" y="14" width="24" height="9" rx="1.5" fill="#f5b800" stroke="#7c5b00"/><path d="M27 23 H42 V17 L37 12 H27 Z" fill="#f5b800" stroke="#7c5b00" stroke-linejoin="round"/><path d="M29 14 H36 L40 18 H29 Z" fill="#bfe3ff"/>
+      return `<svg viewBox="0 0 46 34"><g class="mv-tempo-wrap"><rect x="3" y="14" width="24" height="9" rx="1.5" fill="#14b8a6" stroke="#0f766e"/><path d="M27 23 H42 V17 L37 12 H27 Z" fill="#14b8a6" stroke="#0f766e" stroke-linejoin="round"/><path d="M29 14 H36 L40 18 H29 Z" fill="#bfe3ff"/>
         <g transform="translate(6,8) scale(.6)">${BS_SVG.boxPath}</g><g transform="translate(15,8) scale(.6)">${BS_SVG.boxPath}</g>
         <circle class="mv-wheel" cx="11" cy="26" r="4" fill="#111827" stroke="#9ca3af" stroke-width="1.2" stroke-dasharray="3 2"/><circle class="mv-wheel" cx="35" cy="26" r="4" fill="#111827" stroke="#9ca3af" stroke-width="1.2" stroke-dasharray="3 2"/></g></svg>`;
     }
@@ -1758,10 +1682,102 @@
       else if (currentTab === 'table') renderShipmentsTable();
     }
 
-    // Updates the scene caption with the live (filtered) BRSNR count
+    // ===== BRSNR scene: shipments -> bag -> container -> tempo =====
+    const BS_T = 12000;
+    let bsMode = 'brsnr', bsAnims = [], bsTotal = 0;
+    function bsAnim(el, pts) {
+      const kf = pts.map(p => ({ offset: Math.min(1, p[0] / BS_T), transform: p[1], opacity: p[2], easing: 'ease-in-out' }));
+      if (kf[0].offset > 0) kf.unshift({ ...kf[0], offset: 0 });
+      if (kf[kf.length - 1].offset < 1) kf.push({ ...kf[kf.length - 1], offset: 1 });
+      el.style.transformBox = 'fill-box';
+      el.style.transformOrigin = 'center';
+      const a = el.animate(kf, { duration: BS_T, iterations: Infinity });
+      bsAnims.push(a);
+      return a;
+    }
+    const BS_BAG = '<path d="M2 24 C-1 14 3 6 9 4 L19 4 C25 6 29 14 26 24 Z" fill="#a8672e" stroke="#5b3413" stroke-width="1.1"/><path d="M9 4 C11 0 13 -1 14 -1 C15 -1 17 0 19 4" fill="#c98a4b" stroke="#5b3413" stroke-width="1"/><rect x="8" y="12" width="12" height="7" rx="1.5" fill="#f5ead7" stroke="#5b3413" stroke-width=".8"/>';
+    const BS_BOX = '<rect width="14" height="12" rx="1.5" fill="#d9a066" stroke="#7a4a1b" stroke-width=".9"/><path d="M0 4.5h14M7 0v4.5" stroke="#7a4a1b" stroke-width=".9" fill="none"/>';
+    const BS_WARN = '<path d="M0 -9 L9 6.5 H-9 Z" fill="#fb7185" stroke="#9f1239" stroke-width="1.6" stroke-linejoin="round"/><rect x="-1" y="-4" width="2" height="6" rx="1" fill="#fff"/><circle cx="0" cy="4.3" r="1.1" fill="#fff"/>';
+    const BS_STAR = '<path d="M0 -6 L1.5 -1.5 L6 0 L1.5 1.5 L0 6 L-1.5 1.5 L-6 0 L-1.5 -1.5 Z" fill="#22d3ee"/>';
+
+    function buildScene() {
+      const svg = document.getElementById('bscene');
+      if (!svg) return;
+      bsAnims.forEach(a => a.cancel());
+      bsAnims = [];
+      const miss = bsMode === 'missort';
+      const DRIVE = miss ? -380 : 300;
+      const N = 12;
+      let h = '<rect class="floor" x="0" y="70" width="1200" height="6" rx="3"/>';
+      [[62, 'SHIPMENTS'], [300, 'BAG'], [545, 'CONTAINER'], [790, 'TEMPO'], [1130, 'MH']].forEach(([x, t]) => { h += `<text class="st" x="${x}" y="87" text-anchor="middle">${t}</text>`; });
+      for (let r = 0; r < 3; r++) for (let c = 0; c < 3 - r; c++) h += `<g transform="translate(${34 + c * 16 + r * 8},${58 - r * 13})">${BS_BOX}</g>`;
+      if (!miss) {
+        h += `<g transform="translate(1130,40)"><path d="M0 28 C-13 14 -13 -2 0 -2 C13 -2 13 14 0 28Z" fill="#7c45d3" stroke="#45206f"/><circle cx="0" cy="9" r="4.5" fill="#fff"/></g>`;
+      } else {
+        h += `<g transform="translate(1130,40)" opacity=".9"><path d="M0 28 C-13 14 -13 -2 0 -2 C13 -2 13 14 0 28Z" fill="none" stroke="#7c45d3" stroke-width="1.8" stroke-dasharray="4 3"/><text class="blink" x="0" y="13" text-anchor="middle" style="font-size:14px;font-weight:900;fill:#7c45d3">?</text></g>
+              <text class="st" x="1050" y="30" text-anchor="middle">EXPECTED →</text>
+              <g transform="translate(405,40)"><path d="M0 28 C-13 14 -13 -2 0 -2 C13 -2 13 14 0 28Z" fill="#fb7185" stroke="#9f1239"/><text x="0" y="12" text-anchor="middle" style="font-size:12px;font-weight:900;fill:#fff">✗</text></g>`;
+      }
+      h += `<g id="sc-cont"><rect class="cage" x="500" y="20" width="90" height="38" rx="3"/>${[518, 536, 554, 572].map(x => `<line class="bar" x1="${x}" x2="${x}" y1="21" y2="57"/>`).join('')}<line x1="500" x2="590" y1="58" y2="58" stroke="#6a31b8" stroke-width="2.4"/></g>`;
+      h += `<g id="sc-tempo"><rect x="738" y="58" width="94" height="7" rx="1.5" fill="#0d9488" stroke="#134e4a"/><path d="M832 66 H868 V52 L858 42 H832 Z" fill="#14b8a6" stroke="#134e4a" stroke-linejoin="round"/><path d="M836 46 H855 L863 54 H836 Z" fill="#cffafe"/><circle cx="760" cy="68" r="5" fill="#111827" stroke="#9ca3af" stroke-width="1.2"/><circle cx="850" cy="68" r="5" fill="#111827" stroke="#9ca3af" stroke-width="1.2"/></g>`;
+      h += `<g id="sc-bag"><g transform="translate(284,33) scale(1.12)">${BS_BAG}</g><text class="tag ${miss ? 'good' : 'bad'}" x="300" y="28" text-anchor="middle">${miss ? '20 / 20' : '10 / 20'}</text></g>`;
+      for (let i = 0; i < N; i++) h += `<g id="sc-f${i}" transform="translate(62,44)">${BS_BOX}</g>`;
+      for (let i = 1; i < N; i += 2) {
+        h += `<circle id="sc-d${i}" cx="178" cy="30" r="8" fill="#a78bfa" opacity="0"/><g id="sc-s${i}" transform="translate(190,26)" opacity="0">${BS_STAR}</g><text id="sc-q${i}" x="168" y="30" style="font-size:14px;font-weight:900;fill:#fb7185" opacity="0">?</text>`;
+      }
+      h += miss
+        ? `<g class="warn"><g transform="translate(640,11)">${BS_WARN}</g></g><text class="bad" x="656" y="14.5">Tempo is heading the wrong way</text>`
+        : `<g class="warn"><g transform="translate(150,9)">${BS_WARN}</g></g><text class="bad" x="166" y="12.5">10 of 20 shipments never reach the bag</text>`;
+      svg.innerHTML = h;
+
+      const $ = id => document.getElementById(id);
+      const at = (dx, dy = 0, sc = 1, flip = 1) => `translate(${dx}px,${dy}px) scale(${sc * flip},${sc})`;
+      for (let i = 0; i < N; i++) {
+        const L = 300 + i * 240, vanish = !miss && i % 2 === 1, el = $('sc-f' + i);
+        const P = [[0, at(0, 0), 0], [L, at(0, 0), 0], [L + 150, at(0, -14), 1], [L + 700, at(116, -26), 1]];
+        if (vanish) P.push([L + 1000, at(150, -30, .25), 0]);
+        else P.push([L + 1350, at(232, -8, .9), 1], [L + 1500, at(232, 0, .25), 0]);
+        P.push([BS_T, at(0, 0), 0]);
+        bsAnim(el, P);
+        if (vanish) {
+          const v = L + 950;
+          bsAnim($('sc-d' + i), [[0, 'scale(.2)', 0], [v, 'scale(.2)', 0], [v + 180, 'scale(1)', .85], [v + 900, 'scale(2.6) translateY(-8px)', 0], [BS_T, 'scale(.2)', 0]]);
+          bsAnim($('sc-s' + i), [[0, 'scale(.2)', 0], [v + 100, 'scale(.2)', 0], [v + 300, 'scale(1.2) rotate(45deg)', 1], [v + 800, 'scale(.2) rotate(90deg)', 0], [BS_T, 'scale(.2)', 0]]);
+          bsAnim($('sc-q' + i), [[0, 'translateY(0)', 0], [v + 250, 'translateY(0)', 0], [v + 550, 'translateY(-4px)', 1], [v + 1200, 'translateY(-16px)', 0], [BS_T, 'translateY(0)', 0]]);
+        }
+      }
+      const flip = miss ? -1 : 1, fin = [11400, 11800];
+      bsAnim($('sc-bag'), [[0, at(0), 0], [200, at(0), 1], [5200, at(0), 1], [6400, at(245, -6, .85), 1], [7400, at(245, -6, .85), 1], [8800, at(485, -6, .85), 1], [9400, at(485, -6, .85), 1], [fin[0], at(485 + DRIVE, -6, .85), 1], [fin[1], at(485 + DRIVE, -6, .85), 0]]);
+      bsAnim($('sc-cont'), [[0, at(0), 0], [200, at(0), 1], [7400, at(0), 1], [8800, at(240), 1], [9400, at(240), 1], [fin[0], at(240 + DRIVE), 1], [fin[1], at(240 + DRIVE), 0]]);
+      bsAnim($('sc-tempo'), [[0, at(0), 0], [200, at(0), 1], [9300, at(0), 1], [9400, at(0, 0, 1, flip), 1], [fin[0], at(DRIVE, 0, 1, flip), 1], [fin[1], at(DRIVE, 0, 1, flip), 0]]);
+      if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) bsAnims.forEach(a => a.pause());
+    }
+
+    function updateSceneCaption() {
+      const n = bsTotal.toLocaleString();
+      const l1 = document.getElementById('bs-line1'), l2 = document.getElementById('bs-line2');
+      if (!l1) return;
+      if (bsMode === 'missort') {
+        l1.innerHTML = `🔀 Bag and container were loaded correctly, but the tempo went the opposite way. <b class="text-indigo-700 dark:text-pink-300">${n}</b> shipments are affected.`;
+        l2.textContent = 'Kindly help us route them to the right MH 🙏';
+      } else {
+        l1.innerHTML = `📦 In this example, <b>10 of 20</b> shipments are not present in the bag. Currently <b class="text-indigo-700 dark:text-pink-300">${n}</b> shipments are yet to be accounted for.`;
+        l2.textContent = 'Kindly help us trace where they went 🙏';
+      }
+    }
+
+    function setSceneMode(mode) {
+      bsMode = mode;
+      const w = document.getElementById('bscene-wrap');
+      if (w) w.dataset.mode = mode;
+      buildScene();
+      updateSceneCaption();
+    }
+
+    // called from updateKPIs with the live (filtered) count
     function updateBrsnrScene(total) {
-      const e = document.getElementById('bs-total');
-      if (e) e.textContent = total.toLocaleString();
+      bsTotal = total;
+      updateSceneCaption();
     }
 
     function updateKPIs() {
@@ -1866,7 +1882,7 @@
       const sortedZones = Object.entries(zoneMap).sort((a, b) => b[1] - a[1]);
       createChart('chart-zone', 'pie', {
         labels: sortedZones.map(i => i[0]).slice(0, 4),
-        datasets: [{ data: sortedZones.map(i => i[1]).slice(0, 4), backgroundColor: ['#7c45d3', '#f59e0b', '#14b8a6', '#ec4899'] }]
+        datasets: [{ data: sortedZones.map(i => i[1]).slice(0, 4), backgroundColor: ['#7c45d3', '#14b8a6', '#ec4899', '#38bdf8'] }]
       });
 
       // 3. GM Wise Volume Distribution (Excludes Unassigned GM)
@@ -1894,7 +1910,7 @@
       const topWMs = Object.entries(wmMap).sort((a, b) => b[1] - a[1]).slice(0, 10);
       createChart('chart-wm-column', 'bar', {
         labels: topWMs.map(i => i[0]),
-        datasets: [{ label: 'Volume', data: topWMs.map(i => i[1]), backgroundColor: '#f59e0b', borderRadius: 6 }]
+        datasets: [{ label: 'Volume', data: topWMs.map(i => i[1]), backgroundColor: '#38bdf8', borderRadius: 6 }]
       }, { scales: { x: { ticks: { color: textColor } }, y: { ticks: { color: textColor } } } });
 
       // 5. Hub Name Wise Volume
@@ -1952,7 +1968,7 @@
         partnerEl.parentElement.style.minWidth = Math.max(800, topPartners.length * 80) + 'px';
         createChart('chart-partner-column', 'bar', {
           labels: topPartners.map(i => i[0].length > 20 ? i[0].substring(0, 20) + '...' : i[0]),
-          datasets: [{ label: 'Volume', data: topPartners.map(i => i[1]), backgroundColor: '#d97706', borderRadius: 6 }]
+          datasets: [{ label: 'Volume', data: topPartners.map(i => i[1]), backgroundColor: '#ec4899', borderRadius: 6 }]
         }, { scales: { x: { ticks: { color: textColor } }, y: { ticks: { color: textColor }, beginAtZero: true } } });
       }
 
@@ -1995,7 +2011,7 @@
           datasets: [{
             label: 'Shipment Volume',
             data: topBags.map(i => i[1].count),
-            backgroundColor: '#f59e0b',
+            backgroundColor: '#a855f7',
             borderRadius: 6
           }]
         }, {
@@ -2209,7 +2225,7 @@
     function resetAllFilters() {
       ['filter-search', 'filter-date-from', 'filter-date-to'].forEach(id => { document.getElementById(id).value = ''; });
       Object.keys(selectedFilters).forEach(id => resetMultiSelect(id, false));
-      selectedRcaFilter = 'ALL'; syncRcaButtons();
+      selectedRcaFilter = 'ALL'; syncRcaButtons(); setSceneMode('brsnr');
       setLobToggle('ALL');
       setPresetDate('all');
     }
