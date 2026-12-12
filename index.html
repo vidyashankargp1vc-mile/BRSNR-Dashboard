@@ -100,8 +100,7 @@
 
     /* ===== Animated UI layer: shipments appearing / vanishing everywhere ===== */
     header, main { position: relative; z-index: 1; }
-    .bs-peek { position:absolute; top:-18px; width:46px; height:34px; pointer-events:none; z-index:5; filter:drop-shadow(0 2px 3px rgba(60,30,120,.25)); }
-    .bs-peek svg, .bs-inl svg { width:100%; height:100%; overflow:visible; display:block; }
+    .bs-inl svg { width:100%; height:100%; overflow:visible; display:block; }
     .bs-inl { display:inline-block; width:34px; height:26px; vertical-align:middle; margin-left:6px; }
     .mv-bag { transform-box:fill-box; transform-origin:center; animation: mv-bag 3.4s ease-in-out infinite; }
     .mv-q { fill:#7c45d3; font-weight:900; opacity:0; animation: mv-q 3.4s ease-in-out infinite; } .dark .mv-q { fill:#d8b4fe; }
@@ -114,37 +113,17 @@
     @keyframes mv-tempo { 0% { transform:translateX(-6px) } 50% { transform:translateX(6px) } 100% { transform:translateX(-6px) } }
     .mv-wheel { transform-box:fill-box; transform-origin:center; animation: mv-spin .6s linear infinite; }
     @keyframes mv-spin { to { transform:rotate(360deg) } }
-    /* floating shipments in the background */
-    #bs-bg { position:fixed; inset:0; overflow:hidden; pointer-events:none; z-index:40; }
-    .bs-fl { position:absolute; bottom:-40px; opacity:0; animation: bs-fl linear infinite; }
-    .bs-fl svg { width:100%; height:100%; }
-    @keyframes bs-fl {
-      0%   { transform:translateY(0) rotate(0deg) scale(.8); opacity:0 }
-      12%  { opacity:.34 }
-      55%  { opacity:.3; transform:translateY(-52vh) rotate(18deg) scale(1) }
-      72%  { opacity:0; transform:translateY(-68vh) rotate(40deg) scale(.35); filter:blur(2px) }
-      100% { opacity:0; transform:translateY(-68vh) scale(.3) }
-    }
-    /* road strip under the header */
-    .bs-road { position:relative; height:20px; overflow:hidden; background:linear-gradient(to bottom,rgba(124,69,211,.10),transparent); pointer-events:none; }
-    .bs-road::after { content:""; position:absolute; left:0; right:0; bottom:3px; height:2px; background:repeating-linear-gradient(90deg,#9566e2 0 10px,transparent 10px 20px); opacity:.55; animation: bs-roadmove 1.2s linear infinite; }
-    @keyframes bs-roadmove { to { background-position:-20px 0 } }
-    .bs-drv { position:absolute; bottom:4px; left:-70px; width:44px; height:22px; animation: bs-drive linear infinite; }
-    @keyframes bs-drive { from { left:-70px } to { left:100% } }
-    .bs-rbag { position:absolute; bottom:4px; width:18px; height:16px; animation: mv-bag 3.4s ease-in-out infinite; transform-origin:center; }
     /* footer */
     #bs-foot { margin-top:8px; padding:18px 12px 26px; text-align:center; color:#756f98; font-size:12px; position:relative; z-index:1; }
     .dark #bs-foot { color:#9a93b8; }
     #bs-foot .row { display:flex; justify-content:center; gap:14px; align-items:flex-end; height:34px; margin-bottom:6px; }
     #bs-foot .row > span { display:block; width:30px; height:30px; }
     /* status banner tempo */
-    #status-banner .bs-inl { margin:0 4px 0 0; }
     /* header animation toggle + tab nudges */
     #anim-toggle[aria-pressed="false"] { opacity:.5; }
     nav button:hover svg { animation: bs-wiggle .5s ease; } @keyframes bs-wiggle { 25% { transform:rotate(-12deg) } 75% { transform:rotate(12deg) } }
-    html.bs-noanim #bs-bg, html.bs-noanim .bs-peek, html.bs-noanim .bs-road { display:none !important; }
-    html.bs-noanim #bscene *, html.bs-noanim .bs-inl *, html.bs-noanim #bs-foot * { animation-play-state:paused !important; }
-    @media (prefers-reduced-motion: reduce) { #bs-bg, .bs-road { display:none; } .bs-peek *, .bs-inl *, #bs-foot * { animation:none !important; } .mv-bag { opacity:1 } }
+        html.bs-noanim #bscene *, html.bs-noanim #bs-foot * { animation-play-state:paused !important; }
+    @media (prefers-reduced-motion: reduce) { #bs-foot * { animation:none !important; } .mv-bag { opacity:1 } }
   </style>
 </head>
 <body class="bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 antialiased min-h-screen flex flex-col transition-colors duration-300">
@@ -1051,40 +1030,6 @@
     const BS_KINDS = [bsVanish, bsTempo, bsGhost];
 
     function decorateUI() {
-      // peeking mascots on the top edge of every card
-      const cards = document.querySelectorAll('main section.rounded-xl, main section > div.rounded-xl, main section > div > div.rounded-xl');
-      let n = 0;
-      cards.forEach(card => {
-        if (card.closest('#bscene-wrap') || card.querySelector(':scope > .bs-peek')) return;
-        if (getComputedStyle(card).position === 'static') card.style.position = 'relative';
-        const d = document.createElement('div');
-        d.className = 'bs-peek';
-        const kind = BS_KINDS[n % BS_KINDS.length];
-        d.innerHTML = kind((n % 5) * 0.6);
-        d.style.right = (14 + (n % 3) * 22) + 'px';
-        if (n % 4 === 3) { d.style.right = 'auto'; d.style.left = '16px'; }
-        card.appendChild(d);
-        n++;
-      });
-
-      // inline mini-animations next to section titles
-      document.querySelectorAll('main h3').forEach((h, i) => {
-        if (h.querySelector('.bs-inl')) return;
-        const s = document.createElement('span');
-        s.className = 'bs-inl';
-        s.innerHTML = (i % 2 ? bsVanish : bsGhost)(i * 0.4);
-        h.appendChild(s);
-      });
-
-      // loading/status banner gets a tempo
-      const sb = document.querySelector('#status-banner > div');
-      if (sb && !sb.querySelector('.bs-inl')) {
-        const t = document.createElement('span');
-        t.className = 'bs-inl';
-        t.innerHTML = bsTempo();
-        sb.prepend(t);
-      }
-
       // footer row: bags that keep vanishing one after another
       const fr = document.getElementById('bs-foot-row');
       if (fr && !fr.children.length) {
